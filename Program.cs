@@ -87,7 +87,10 @@ using (var scope = app.Services.CreateScope())
             "Test Admin",
             password,
             "Admin");
-        
+        var dbContext = scope.ServiceProvider
+        .GetRequiredService<ApplicationDbContext>();
+
+        await AcademicDataSeeder.SeedAsync(dbContext, userManager);
     }
     
 }
