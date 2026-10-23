@@ -1,0 +1,183 @@
+
+@model List<SADAssignment.ViewModels.ModuleAttendanceViewModel>
+
+@{
+    ViewData["Title"] = "My Module Attendance";
+}
+
+<div class="container mt-4">
+    <h1>My Module Attendance</h1>
+
+    <p class="text-muted">
+        View your attendance summary and session history
+        for each enrolled module.
+    </p>
+
+    <a asp-controller="Attendance"
+       asp-action="Index"
+       class="btn btn-outline-secondary mb-4">
+        Back to My Sessions
+    </a>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info" role="status">
+            No module attendance information is available.
+        </div>
+    }
+    else
+    {
+        @foreach (var module in Model)
+        {
+            <section class="card mb-4">
+                <div class="card-header">
+                    <h2 class="h5 mb-0">
+                        @module.ModuleCode - @module.ModuleName
+                    </h2>
+                </div>
+
+                <div class="card-body">
+                    <h3 class="h6">Attendance Summary</h3>
+
+                    <p>
+                        <strong>Completed sessions:</strong>
+                        @module.TotalSessions
+                    </p>
+
+                    <p>
+                        <strong>Sessions attended:</strong>
+                        @module.AttendedSessions
+                    </p>
+
+                    <p>
+                        <strong>Absent:</strong>
+                        @module.AbsentSessions
+                    </p>
+
+                    <p>
+                        <strong>Authorised absences:</strong>
+                        @module.AuthorisedAbsences
+                    </p>
+
+                    <p>
+                        <strong>Not recorded:</strong>
+                        @module.NotRecordedSessions
+                    </p>
+
+                    @{
+                        var eligibleSessions = module.TotalSessions
+                            - module.AuthorisedAbsences
+                            - module.NotRecordedSessions;
+                    }
+
+                    <p>
+                        <strong>Attendance percentage:</strong>
+
+                        @if (eligibleSessions > 0)
+                        {
+                            <span>
+                                @module.AttendancePercentage.ToString("0.0")%
+                            </span>
+
+                            <span class="text-muted">
+                                (based on @eligibleSessions recorded, eligible
+                                @(eligibleSessions == 1 ? "session" : "sessions"))
+                            </span>
+                        }
+                        else
+                        {
+                            <span>Not yet available</span>
+                        }
+                    </p>
+
+                    @if (module.NotRecordedSessions > 0)
+                    {
+                        <p class="text-muted">
+                            @module.NotRecordedSessions completed
+                            @(module.NotRecordedSessions == 1
+                                ? "session is"
+                                : "sessions are")
+                            awaiting attendance confirmation.
+                            These sessions are not yet included
+                            in the attendance percentage.
+                        </p>
+                    }
+
+                    <h3 class="h6 mt-4">Session History</h3>
+
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <caption>
+                                Attendance history for @module.ModuleCode
+                            </caption>
+
+                            <thead>
+                                <tr>
+                                    <th scope="col">Session</th>
+                                    <th scope="col">Date</th>
+                                    <th scope="col">Time</th>
+                                    <th scope="col">Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @foreach (var session in module.AttendanceHistory)
+                                {
+                                    <tr>
+                                        <td>@session.SessionType</td>
+
+                                        <td>
+                                            @session.StartTime.ToString("dd MMM yyyy")
+                                        </td>
+
+                                        <td>
+                                            @session.StartTime.ToString("HH:mm")
+                                            -
+                                            @session.EndTime.ToString("HH:mm")
+                                        </td>
+
+                                        <td>
+                                            @switch (session.Status)
+                                            {
+                                                case SADAssignment.Models.AttendanceStatus.Present:
+                                                    <span>Present</span>
+                                                    break;
+
+                                                case SADAssignment.Models.AttendanceStatus.Absent:
+                                                    <span>Absent</span>
+                                                    break;
+
+                                                case SADAssignment.Models.AttendanceStatus.AuthorisedAbsence:
+                                                    <span>Authorised Absence</span>
+                                                    break;
+
+                                                case SADAssignment.Models.AttendanceStatus.LateArrival:
+                                                    <span>Late Arrival</span>
+                                                    break;
+
+                                                case SADAssignment.Models.AttendanceStatus.LeftEarly:
+                                                    <span>Left Early</span>
+                                                    break;
+
+                                                case SADAssignment.Models.AttendanceStatus.NotRecorded:
+                                                    if (session.EndTime > DateTime.Now)
+                                                    {
+                                                        <span>Not yet completed</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span>Not Recorded</span>
+                                                    }
+                                                    break;
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        }
+    }
+</div>

@@ -1,0 +1,106 @@
+
+@model List<SADAssignment.ViewModels.StudentSessionViewModel>
+
+@{
+    ViewData["Title"] = "My Attendance";
+}
+
+<h1>My Attendance</h1>
+
+<p>View your scheduled sessions and register your attendance when a session is in progress.</p>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success" role="status">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger" role="alert">
+        @TempData["ErrorMessage"]
+    </div>
+}
+
+@if (Model == null || !Model.Any())
+{
+    <div class="alert alert-info">
+        No sessions are currently available for your enrolled modules.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <caption>Your enrolled module sessions</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Module</th>
+                    <th scope="col">Session</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Attendance</th>
+                    <th scope="col">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var session in Model)
+                {
+                    <tr>
+                        <td>
+                            <strong>@session.ModuleCode</strong>
+                            <div>@session.ModuleName</div>
+                        </td>
+                        <td>@session.SessionType</td>
+                        <td>@session.StartTime.ToString("dd MMM yyyy")</td>
+                        <td>
+                            @session.StartTime.ToString("HH:mm")
+                            -
+                            @session.EndTime.ToString("HH:mm")
+                        </td>
+                        <td>@session.Location</td>
+                        <td>
+                            @if (session.HasRegistered)
+                            {
+                                <span>Recorded</span>
+                            }
+                            else if (session.IsInProgress)
+                            {
+                                <span>Registration available</span>
+                            }
+                            else
+                            {
+                                <span>Not registered</span>
+                            }
+                        </td>
+                        <td>
+                            @if (session.IsInProgress && !session.HasRegistered)
+                            {
+                                <form asp-controller="Attendance"
+                                      asp-action="Register"
+                                      method="post">
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden"
+                                           name="sessionId"
+                                           value="@session.SessionID" />
+
+                                    <button type="submit"
+                                            class="btn btn-primary">
+                                        Register Attendance
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span>Unavailable</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

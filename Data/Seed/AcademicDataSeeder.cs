@@ -84,6 +84,36 @@ namespace SADAssignment.Data.Seed
                 await context.SaveChangesAsync();
             }
 
+
+            // Development-only session for testing UC002.
+            // Keep one test session and refresh its time on startup.
+            var testSession = await context.Sessions
+                .FirstOrDefaultAsync(s =>
+                    s.OccurrenceID == occurrence.OccurrenceID &&
+                    s.SessionType == "UC002 Test Session");
+
+            if (testSession == null)
+            {
+                testSession = new Session
+                {
+                    OccurrenceID = occurrence.OccurrenceID,
+                    SessionType = "UC002 Test Session",
+                    Location = "Test Room",
+                    StartTime = DateTime.Now.AddMinutes(-10),
+                    EndTime = DateTime.Now.AddHours(1)
+                };
+
+                context.Sessions.Add(testSession);
+            }
+            else
+            {
+                testSession.StartTime = DateTime.Now.AddMinutes(-10);
+                testSession.EndTime = DateTime.Now.AddHours(1);
+            }
+
+            await context.SaveChangesAsync();
+
+
             // Find the development student and tutor accounts.
             var student = await userManager.FindByEmailAsync("student@test.local");
             var tutor = await userManager.FindByEmailAsync("tutor@test.local");

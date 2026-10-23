@@ -3,8 +3,17 @@ using Microsoft.EntityFrameworkCore;
 using SADAssignment.Data;
 using SADAssignment.Models;
 using SADAssignment.Data.Seed;
+using SADAssignment.Repositories;
+using SADAssignment.Repositories.Interfaces;
+using SADAssignment.Services;
+using SADAssignment.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
+
+
+//attendance repository and service dependency injection
+builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 
 // Add MVC controllers and views.
 builder.Services.AddControllersWithViews();
@@ -21,6 +30,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
+
 
 var app = builder.Build();
 
