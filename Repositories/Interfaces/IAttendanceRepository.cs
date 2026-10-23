@@ -5,6 +5,7 @@ namespace SADAssignment.Repositories.Interfaces
 {
     public interface IAttendanceRepository
     {
+        // UC002 - Student registers attendance.
         Task<Session?> GetSessionByIdAsync(int sessionId);
 
         Task<bool> IsStudentEnrolledAsync(
@@ -19,13 +20,29 @@ namespace SADAssignment.Repositories.Interfaces
 
         Task SaveChangesAsync();
 
-        // Retrieve sessions for modules the student is enrolled on.
+        // UC002 - Retrieve sessions for enrolled students.
         Task<List<Session>> GetStudentSessionsAsync(
             string studentId);
-        
 
-Task<List<AttendanceRecord>> GetStudentAttendanceRecordsAsync(
-    string studentId);
+        // UC003 - Retrieve student attendance history.
+        Task<List<AttendanceRecord>> GetStudentAttendanceRecordsAsync(
+            string studentId);
+
+        // UC004 - Retrieve sessions for modules assigned to a Tutor.
+        Task<List<Session>> GetTutorSessionsAsync(
+            string tutorId);
+
+
+        // UC004 - Retrieve students enrolled on a module occurrence.
+        Task<List<StudentEnrollment>> GetEnrolledStudentsAsync(
+            int occurrenceId);
+            
+        
+        // UC004 - Check whether a Tutor is assigned to a module occurrence.
+        Task<bool> IsTutorAssignedAsync(
+            string tutorId,
+            int occurrenceId);
+
 
     }
 }

@@ -15,5 +15,8 @@
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.10" />
   </ItemGroup>
+<ItemGroup>
+  <Compile Remove="SADAssignment.Tests/**/*.cs" />
+</ItemGroup>
 
 </Project>

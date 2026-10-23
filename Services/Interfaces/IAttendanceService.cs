@@ -1,20 +1,38 @@
 
+using SADAssignment.Models;
 using SADAssignment.ViewModels;
 
 namespace SADAssignment.Services.Interfaces
 {
     public interface IAttendanceService
     {
+        // UC002 - Student registers attendance.
         Task<(bool Success, string Message)> RegisterAttendanceAsync(
             string studentId,
             int sessionId);
 
+        // UC002 - Retrieve sessions for a student.
         Task<List<StudentSessionViewModel>> GetStudentSessionsAsync(
             string studentId);
-        
 
+        // UC003 - Retrieve student module attendance.
         Task<List<ModuleAttendanceViewModel>> GetStudentModuleAttendanceAsync(
-        string studentId);
+            string studentId);
 
+        // UC004 - Retrieve sessions assigned to a Tutor.
+        Task<List<TutorSessionViewModel>> GetTutorSessionsAsync(
+            string tutorId);
+
+        // UC004 - Retrieve a selected session and its enrolled students.
+        Task<TutorAttendanceSessionViewModel?> GetTutorAttendanceSessionAsync(
+            string tutorId,
+            int sessionId);
+
+        // UC004 - Tutor manually records a student's attendance.
+        Task<(bool Success, string Message)> RecordTutorAttendanceAsync(
+            string tutorId,
+            string studentId,
+            int sessionId,
+            AttendanceStatus status);
     }
 }

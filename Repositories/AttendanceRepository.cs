@@ -15,12 +15,14 @@ namespace SADAssignment.Repositories
             _context = context;
         }
 
+        // UC002 - Retrieve a session by its ID.
         public async Task<Session?> GetSessionByIdAsync(int sessionId)
         {
             return await _context.Sessions
                 .FirstOrDefaultAsync(s => s.SessionID == sessionId);
         }
 
+        // UC002 - Check whether a student is enrolled on a module occurrence.
         public async Task<bool> IsStudentEnrolledAsync(
             string studentId,
             int occurrenceId)
@@ -31,6 +33,7 @@ namespace SADAssignment.Repositories
                     e.OccurrenceID == occurrenceId);
         }
 
+        // UC002 - Retrieve an existing attendance record.
         public async Task<AttendanceRecord?> GetAttendanceRecordAsync(
             string studentId,
             int sessionId)
@@ -41,16 +44,19 @@ namespace SADAssignment.Repositories
                     a.SessionID == sessionId);
         }
 
+        // UC002 - Add a new attendance record.
         public async Task AddAttendanceRecordAsync(AttendanceRecord record)
         {
             await _context.AttendanceRecords.AddAsync(record);
         }
 
+        // Save changes to the database.
         public async Task SaveChangesAsync()
         {
             await _context.SaveChangesAsync();
         }
 
+        // UC002 - Retrieve sessions for modules the student is enrolled on.
         public async Task<List<Session>> GetStudentSessionsAsync(
             string studentId)
         {
@@ -68,7 +74,7 @@ namespace SADAssignment.Repositories
                 .ToListAsync();
         }
 
-
+        // UC003 - Retrieve a student's attendance history.
         public async Task<List<AttendanceRecord>> GetStudentAttendanceRecordsAsync(
             string studentId)
         {
@@ -85,6 +91,47 @@ namespace SADAssignment.Repositories
                         e.OccurrenceID == a.Session.OccurrenceID))
                 .OrderByDescending(a => a.Session.StartTime)
                 .ToListAsync();
+        }
+
+        // UC004 - Retrieve sessions for modules assigned to the Tutor.
+        public async Task<List<Session>> GetTutorSessionsAsync(
+            string tutorId)
+        {
+            // Find module occurrences assigned to this Tutor.
+            var assignedOccurrenceIds = _context.TeachingAssignments
+                .Where(a => a.TutorID == tutorId)
+                .Select(a => a.OccurrenceID);
+
+            // Retrieve only sessions belonging to those occurrences.
+            return await _context.Sessions
+                .Include(s => s.ModuleOccurrence)
+                    .ThenInclude(o => o.Module)
+                .Where(s => assignedOccurrenceIds.Contains(s.OccurrenceID))
+                .OrderByDescending(s => s.StartTime)
+                .ToListAsync();
+        }
+
+        // UC004 - Retrieve students enrolled on a module occurrence.
+        public async Task<List<StudentEnrollment>> GetEnrolledStudentsAsync(
+            int occurrenceId)
+        {
+            return await _context.StudentEnrollments
+                .Include(e => e.Student)
+                .Where(e => e.OccurrenceID == occurrenceId)
+                .OrderBy(e => e.Student.FullName)
+                .ToListAsync();
+        }
+
+
+        // UC004 - Check whether a Tutor is assigned to a module occurrence.
+        public async Task<bool> IsTutorAssignedAsync(
+            string tutorId,
+            int occurrenceId)
+        {
+            return await _context.TeachingAssignments
+                .AnyAsync(a =>
+                    a.TutorID == tutorId &&
+                    a.OccurrenceID == occurrenceId);
         }
 
     }

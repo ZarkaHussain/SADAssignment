@@ -16,6 +16,7 @@ namespace SADAssignment.Services
             _attendanceRepository = attendanceRepository;
         }
 
+        // UC002 - Student registers attendance.
         public async Task<(bool Success, string Message)> RegisterAttendanceAsync(
             string studentId,
             int sessionId)
@@ -73,135 +74,283 @@ namespace SADAssignment.Services
             return (true, "Your attendance has been registered successfully.");
         }
 
-
-public async Task<List<StudentSessionViewModel>> GetStudentSessionsAsync(
-    string studentId)
-{
-    // Retrieve sessions for the student's enrolled modules.
-    var sessions = await _attendanceRepository
-        .GetStudentSessionsAsync(studentId);
-
-    var now = DateTime.Now;
-    var studentSessions = new List<StudentSessionViewModel>();
-
-    foreach (var session in sessions)
-    {
-        // Check whether attendance already exists.
-        var existingRecord = await _attendanceRepository
-            .GetAttendanceRecordAsync(studentId, session.SessionID);
-
-        studentSessions.Add(new StudentSessionViewModel
+        // UC002 - Retrieve sessions for enrolled students.
+        public async Task<List<StudentSessionViewModel>> GetStudentSessionsAsync(
+            string studentId)
         {
-            SessionID = session.SessionID,
-            ModuleCode = session.ModuleOccurrence.Module.ModuleCode,
-            ModuleName = session.ModuleOccurrence.Module.ModuleName,
-            SessionType = session.SessionType,
-            StartTime = session.StartTime,
-            EndTime = session.EndTime,
-            Location = session.Location,
-            IsInProgress = now >= session.StartTime &&
-                           now <= session.EndTime,
-            HasRegistered = existingRecord != null
-        });
-    }
+            // Retrieve sessions for the student's enrolled modules.
+            var sessions = await _attendanceRepository
+                .GetStudentSessionsAsync(studentId);
 
+            var now = DateTime.Now;
+            var studentSessions = new List<StudentSessionViewModel>();
 
-    return studentSessions;
-}
+            foreach (var session in sessions)
+            {
+                // Check whether attendance already exists.
+                var existingRecord = await _attendanceRepository
+                    .GetAttendanceRecordAsync(studentId, session.SessionID);
 
-// UC003 - Retrieve module attendance summaries and history.
-public async Task<List<ModuleAttendanceViewModel>> GetStudentModuleAttendanceAsync(
-    string studentId)
-{
-    var sessions = await _attendanceRepository
-        .GetStudentSessionsAsync(studentId);
+                studentSessions.Add(new StudentSessionViewModel
+                {
+                    SessionID = session.SessionID,
+                    ModuleCode = session.ModuleOccurrence.Module.ModuleCode,
+                    ModuleName = session.ModuleOccurrence.Module.ModuleName,
+                    SessionType = session.SessionType,
+                    StartTime = session.StartTime,
+                    EndTime = session.EndTime,
+                    Location = session.Location,
+                    IsInProgress = now >= session.StartTime &&
+                                   now <= session.EndTime,
+                    HasRegistered = existingRecord != null
+                });
+            }
 
+            return studentSessions;
+        }
 
-var attendanceRecords = await _attendanceRepository
-    .GetStudentAttendanceRecordsAsync(studentId);
-
-
-var now = DateTime.Now;
-
-    var moduleSummaries = new List<ModuleAttendanceViewModel>();
-
-    // Keep different module occurrences separate.
-    var moduleGroups = sessions.GroupBy(s => s.OccurrenceID);
-
-    foreach (var group in moduleGroups)
-    {
-        var module = group.First().ModuleOccurrence.Module;
-
-        var summary = new ModuleAttendanceViewModel
+        // UC003 - Retrieve module attendance summaries and history.
+        public async Task<List<ModuleAttendanceViewModel>> GetStudentModuleAttendanceAsync(
+            string studentId)
         {
-            ModuleCode = module.ModuleCode,
-            ModuleName = module.ModuleName
-        };
+            var sessions = await _attendanceRepository
+                .GetStudentSessionsAsync(studentId);
 
-        foreach (var session in group.OrderByDescending(s => s.StartTime))
+            var attendanceRecords = await _attendanceRepository
+                .GetStudentAttendanceRecordsAsync(studentId);
+
+            var now = DateTime.Now;
+            var moduleSummaries = new List<ModuleAttendanceViewModel>();
+
+            // Keep different module occurrences separate.
+            var moduleGroups = sessions.GroupBy(s => s.OccurrenceID);
+
+            foreach (var group in moduleGroups)
+            {
+                var module = group.First().ModuleOccurrence.Module;
+
+                var summary = new ModuleAttendanceViewModel
+                {
+                    ModuleCode = module.ModuleCode,
+                    ModuleName = module.ModuleName
+                };
+
+                foreach (var session in group.OrderByDescending(s => s.StartTime))
+                {
+                    var record = attendanceRecords.FirstOrDefault(a =>
+                        a.SessionID == session.SessionID);
+
+                    var status = record?.Status ?? AttendanceStatus.NotRecorded;
+
+                    summary.AttendanceHistory.Add(new AttendanceHistoryViewModel
+                    {
+                        SessionID = session.SessionID,
+                        ModuleCode = module.ModuleCode,
+                        ModuleName = module.ModuleName,
+                        SessionType = session.SessionType,
+                        StartTime = session.StartTime,
+                        EndTime = session.EndTime,
+                        Status = status
+                    });
+
+                    // Only completed sessions contribute to totals.
+                    if (session.EndTime > now)
+                    {
+                        continue;
+                    }
+
+                    summary.TotalSessions++;
+
+                    switch (status)
+                    {
+                        case AttendanceStatus.Present:
+                        case AttendanceStatus.LateArrival:
+                        case AttendanceStatus.LeftEarly:
+                            summary.AttendedSessions++;
+                            break;
+
+                        case AttendanceStatus.AuthorisedAbsence:
+                            summary.AuthorisedAbsences++;
+                            break;
+
+                        case AttendanceStatus.Absent:
+                            summary.AbsentSessions++;
+                            break;
+
+                        case AttendanceStatus.NotRecorded:
+                            summary.NotRecordedSessions++;
+                            break;
+                    }
+                }
+
+                // Exclude authorised absences and unfinalised records.
+                int eligibleSessions = summary.TotalSessions
+                    - summary.AuthorisedAbsences
+                    - summary.NotRecordedSessions;
+
+                summary.AttendancePercentage = eligibleSessions > 0
+                    ? Math.Round(
+                        (double)summary.AttendedSessions / eligibleSessions * 100,
+                        1)
+                    : 0;
+
+                moduleSummaries.Add(summary);
+            }
+
+            return moduleSummaries;
+        }
+
+        // UC004 - Retrieve teaching sessions assigned to a Tutor.
+        public async Task<List<TutorSessionViewModel>> GetTutorSessionsAsync(
+            string tutorId)
         {
-            var record = attendanceRecords.FirstOrDefault(a =>
-                a.SessionID == session.SessionID);
+            // Retrieve the Tutor's assigned sessions from the repository.
+            var sessions = await _attendanceRepository
+                .GetTutorSessionsAsync(tutorId);
 
-            var status = record?.Status ?? AttendanceStatus.NotRecorded;
-
-            summary.AttendanceHistory.Add(new AttendanceHistoryViewModel
+            // Convert session entities into ViewModels.
+            return sessions.Select(session => new TutorSessionViewModel
             {
                 SessionID = session.SessionID,
-                ModuleCode = module.ModuleCode,
-                ModuleName = module.ModuleName,
+                ModuleCode = session.ModuleOccurrence.Module.ModuleCode,
+                ModuleName = session.ModuleOccurrence.Module.ModuleName,
                 SessionType = session.SessionType,
                 StartTime = session.StartTime,
                 EndTime = session.EndTime,
-                Status = status
-            });
-
-            // Only completed sessions contribute to totals.
-            if (session.EndTime > now)
-            {
-                continue;
-            }
-
-            summary.TotalSessions++;
-
-            switch (status)
-            {
-                case AttendanceStatus.Present:
-                case AttendanceStatus.LateArrival:
-                case AttendanceStatus.LeftEarly:
-                    summary.AttendedSessions++;
-                    break;
-
-                case AttendanceStatus.AuthorisedAbsence:
-                    summary.AuthorisedAbsences++;
-                    break;
-
-                case AttendanceStatus.Absent:
-                    summary.AbsentSessions++;
-                    break;
-
-                case AttendanceStatus.NotRecorded:
-                    summary.NotRecordedSessions++;
-                    break;
-            }
+                Location = session.Location
+            }).ToList();
         }
 
-        // Exclude authorised absences and unfinalised records.
-        int eligibleSessions = summary.TotalSessions
-            - summary.AuthorisedAbsences
-            - summary.NotRecordedSessions;
+        // UC004 - Retrieve a selected session and its enrolled students.
+        public async Task<TutorAttendanceSessionViewModel?>
+            GetTutorAttendanceSessionAsync(
+                string tutorId,
+                int sessionId)
+        {
+            // Retrieve only sessions assigned to the logged-in Tutor.
+            var tutorSessions = await _attendanceRepository
+                .GetTutorSessionsAsync(tutorId);
 
-        summary.AttendancePercentage = eligibleSessions > 0
-            ? Math.Round(
-                (double)summary.AttendedSessions / eligibleSessions * 100,
-                1)
-            : 0;
+            // Check whether the selected session belongs to this Tutor.
+            var session = tutorSessions.FirstOrDefault(s =>
+                s.SessionID == sessionId);
 
-        moduleSummaries.Add(summary);
-    }
+            if (session == null)
+            {
+                // Prevent access to sessions not assigned to this Tutor.
+                return null;
+            }
 
-    return moduleSummaries;
-}
+            // Retrieve students enrolled on the session's module occurrence.
+            var enrollments = await _attendanceRepository
+                .GetEnrolledStudentsAsync(session.OccurrenceID);
 
+            var students = new List<EnrolledStudentViewModel>();
+
+            foreach (var enrollment in enrollments)
+            {
+                // Retrieve any existing attendance record.
+                var attendanceRecord = await _attendanceRepository
+                    .GetAttendanceRecordAsync(
+                        enrollment.StudentID,
+                        sessionId);
+
+                students.Add(new EnrolledStudentViewModel
+                {
+                    StudentID = enrollment.StudentID,
+                    StudentName = enrollment.Student.FullName,
+                    Email = enrollment.Student.Email ?? string.Empty,
+                    Status = attendanceRecord?.Status
+                        ?? AttendanceStatus.NotRecorded,
+                    HasAttendanceRecord = attendanceRecord != null
+                });
+            }
+
+            // Return the session details and enrolled students.
+            return new TutorAttendanceSessionViewModel
+            {
+                SessionID = session.SessionID,
+                ModuleCode = session.ModuleOccurrence.Module.ModuleCode,
+                ModuleName = session.ModuleOccurrence.Module.ModuleName,
+                SessionType = session.SessionType,
+                StartTime = session.StartTime,
+                EndTime = session.EndTime,
+                Location = session.Location,
+                Students = students
+            };
+        }
+
+        // UC004 - Tutor manually records a student's attendance.
+        public async Task<(bool Success, string Message)> RecordTutorAttendanceAsync(
+            string tutorId,
+            string studentId,
+            int sessionId,
+            AttendanceStatus status)
+        {
+            // Check that the session exists.
+            var session = await _attendanceRepository
+                .GetSessionByIdAsync(sessionId);
+
+            if (session == null)
+            {
+                return (false, "Session not found.");
+            }
+
+            // Check that the Tutor is assigned to this module occurrence.
+            bool isAssigned = await _attendanceRepository
+                .IsTutorAssignedAsync(tutorId, session.OccurrenceID);
+
+            if (!isAssigned)
+            {
+                return (false, "You are not authorised to record attendance for this session.");
+            }
+
+            // Check that the student is enrolled on this module occurrence.
+            bool isEnrolled = await _attendanceRepository
+                .IsStudentEnrolledAsync(studentId, session.OccurrenceID);
+
+            if (!isEnrolled)
+            {
+                return (false, "The student is not enrolled on this module.");
+            }
+
+            // Only allow valid attendance statuses for manual recording.
+            bool isValidStatus = status == AttendanceStatus.Present ||
+                                 status == AttendanceStatus.Absent ||
+                                 status == AttendanceStatus.AuthorisedAbsence ||
+                                 status == AttendanceStatus.LateArrival ||
+                                 status == AttendanceStatus.LeftEarly;
+
+            if (!isValidStatus)
+            {
+                return (false, "Please select a valid attendance status.");
+            }
+
+            // Prevent existing records from being overwritten through UC004.
+            var existingRecord = await _attendanceRepository
+                .GetAttendanceRecordAsync(studentId, sessionId);
+
+            if (existingRecord != null)
+            {
+                return (false, "Attendance has already been recorded. Use the correction process to make changes.");
+            }
+
+            // Create a new attendance record.
+            var attendanceRecord = new AttendanceRecord
+            {
+                StudentID = studentId,
+                SessionID = sessionId,
+                Status = status,
+                RecordedAt = DateTime.Now,
+                RecordedByUserID = tutorId
+            };
+
+            await _attendanceRepository
+                .AddAttendanceRecordAsync(attendanceRecord);
+
+            await _attendanceRepository.SaveChangesAsync();
+
+            return (true, "Student attendance recorded successfully.");
+        }
     }
 }

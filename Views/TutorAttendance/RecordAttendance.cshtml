@@ -1,0 +1,199 @@
+
+@model SADAssignment.ViewModels.TutorAttendanceSessionViewModel
+
+@{
+    ViewData["Title"] = "Record Student Attendance";
+}
+
+<div class="container mt-4">
+
+    <a asp-controller="TutorAttendance"
+       asp-action="Index"
+       class="btn btn-outline-secondary mb-3">
+        Back to Teaching Sessions
+    </a>
+
+    <h1>Record Student Attendance</h1>
+
+    <p class="text-muted">
+        View enrolled students and record their attendance
+        for the selected teaching session.
+    </p>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success" role="status">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger" role="alert">
+            @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <section class="card mb-4">
+        <div class="card-header">
+            <h2 class="h5 mb-0">Session Details</h2>
+        </div>
+
+        <div class="card-body">
+            <dl class="row">
+                <dt class="col-sm-3">Module</dt>
+                <dd class="col-sm-9">
+                    @Model.ModuleCode - @Model.ModuleName
+                </dd>
+
+                <dt class="col-sm-3">Session Type</dt>
+                <dd class="col-sm-9">@Model.SessionType</dd>
+
+                <dt class="col-sm-3">Date</dt>
+                <dd class="col-sm-9">
+                    @Model.StartTime.ToString("dd MMMM yyyy")
+                </dd>
+
+                <dt class="col-sm-3">Time</dt>
+                <dd class="col-sm-9">
+                    @Model.StartTime.ToString("HH:mm")
+                    -
+                    @Model.EndTime.ToString("HH:mm")
+                </dd>
+
+                <dt class="col-sm-3">Location</dt>
+                <dd class="col-sm-9">@Model.Location</dd>
+            </dl>
+        </div>
+    </section>
+
+    <section class="card mb-4">
+        <div class="card-header">
+            <h2 class="h5 mb-0">Enrolled Students</h2>
+        </div>
+
+        <div class="card-body">
+
+            @if (!Model.Students.Any())
+            {
+                <div class="alert alert-info" role="status">
+                    No students are currently enrolled on this module.
+                </div>
+            }
+            else
+            {
+                <p>
+                    Total enrolled students:
+                    <strong>@Model.Students.Count</strong>
+                </p>
+
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <caption>
+                            Enrolled students and their current
+                            attendance statuses
+                        </caption>
+
+                        <thead>
+                            <tr>
+                                <th scope="col">Student Name</th>
+                                <th scope="col">Email</th>
+                                <th scope="col">Attendance Status</th>
+                                <th scope="col">Record</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var student in Model.Students)
+                            {
+                                var statusText = student.Status switch
+                                {
+                                    SADAssignment.Models.AttendanceStatus.AuthorisedAbsence
+                                        => "Authorised Absence",
+                                    SADAssignment.Models.AttendanceStatus.LateArrival
+                                        => "Late Arrival",
+                                    SADAssignment.Models.AttendanceStatus.LeftEarly
+                                        => "Left Early",
+                                    SADAssignment.Models.AttendanceStatus.NotRecorded
+                                        => "Not Recorded",
+                                    _ => student.Status.ToString()
+                                };
+
+                                <tr>
+                                    <td>@student.StudentName</td>
+                                    <td>@student.Email</td>
+                                    <td>@statusText</td>
+                                    <td>
+                                        @if (student.HasAttendanceRecord)
+                                        {
+                                            <span class="text-muted">
+                                                Already recorded
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <form asp-controller="TutorAttendance"
+                                                  asp-action="RecordAttendance"
+                                                  method="post">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="sessionId"
+                                                       value="@Model.SessionID" />
+
+                                                <input type="hidden"
+                                                       name="studentId"
+                                                       value="@student.StudentID" />
+
+                                                <div class="d-flex flex-wrap gap-2 align-items-center">
+
+                                                    <label class="visually-hidden"
+                                                           for="status-@student.StudentID">
+                                                        Attendance status for @student.StudentName
+                                                    </label>
+
+                                                    <select id="status-@student.StudentID"
+                                                            name="status"
+                                                            class="form-select form-select-sm"
+                                                            style="max-width: 190px;"
+                                                            required>
+                                                        <option value="" selected disabled>
+                                                            Select status
+                                                        </option>
+                                                        <option value="Present">
+                                                            Present
+                                                        </option>
+                                                        <option value="Absent">
+                                                            Absent
+                                                        </option>
+                                                        <option value="AuthorisedAbsence">
+                                                            Authorised Absence
+                                                        </option>
+                                                        <option value="LateArrival">
+                                                            Late Arrival
+                                                        </option>
+                                                        <option value="LeftEarly">
+                                                            Left Early
+                                                        </option>
+                                                    </select>
+
+                                                    <button type="submit"
+                                                            class="btn btn-primary btn-sm">
+                                                        Save
+                                                    </button>
+
+                                                </div>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+        </div>
+    </section>
+</div>

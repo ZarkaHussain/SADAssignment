@@ -1,0 +1,90 @@
+
+@model List<SADAssignment.ViewModels.TutorSessionViewModel>
+
+@{
+    ViewData["Title"] = "Tutor Attendance Management";
+}
+
+<div class="container mt-4">
+    <h1>Tutor Attendance Management</h1>
+
+    <p class="text-muted">
+        View your assigned teaching sessions and manage
+        student attendance.
+    </p>
+
+    <section class="card mb-4">
+        <div class="card-header">
+            <h2 class="h5 mb-0">My Teaching Sessions</h2>
+        </div>
+
+        <div class="card-body">
+
+            @if (!Model.Any())
+            {
+                <div class="alert alert-info" role="status">
+                    You currently have no assigned teaching sessions.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <caption>
+                            Teaching sessions assigned to you
+                        </caption>
+
+                        <thead>
+                            <tr>
+                                <th scope="col">Module</th>
+                                <th scope="col">Session</th>
+                                <th scope="col">Date</th>
+                                <th scope="col">Time</th>
+                                <th scope="col">Location</th>
+                                <th scope="col">Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var session in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@session.ModuleCode</strong>
+                                        <div class="text-muted">
+                                            @session.ModuleName
+                                        </div>
+                                    </td>
+
+                                    <td>@session.SessionType</td>
+
+                                    <td>
+                                        @session.StartTime.ToString("dd MMM yyyy")
+                                    </td>
+
+                                    <td>
+                                        @session.StartTime.ToString("HH:mm")
+                                        -
+                                        @session.EndTime.ToString("HH:mm")
+                                    </td>
+
+                                    <td>@session.Location</td>
+
+                                    <td>
+                                        <a asp-controller="TutorAttendance"
+                                           asp-action="RecordAttendance"
+                                           asp-route-sessionId="@session.SessionID"
+                                           class="btn btn-primary btn-sm">
+                                            Record Attendance
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+        </div>
+    </section>
+</div>
