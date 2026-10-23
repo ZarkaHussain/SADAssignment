@@ -52,6 +52,43 @@ using (var scope = app.Services.CreateScope())
     var roleManager = scope.ServiceProvider
     .GetRequiredService<RoleManager<IdentityRole>>();
     await IdentitySeeder.SeedRolesAsync(roleManager);
+
+    if (app.Environment.IsDevelopment())
+    {
+        var userManager = scope.ServiceProvider
+        .GetRequiredService<UserManager<ApplicationUser>>();
+        var password = app.Configuration["SeedUsers:Password"];
+
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            throw new InvalidOperationException(
+                "Set SeedUsers:Password using dotnet user-secrets.");
+
+        }
+        await DevelopmentDataSeeder.SeedUsersAsync(
+            userManager,
+            "student@test.local",
+            "Test Student",
+            password,
+            "Student"
+        );
+
+        await DevelopmentDataSeeder.SeedUsersAsync(
+            userManager,
+            "tutor@test.local",
+            "Test Tutor",
+            password,
+            "Tutor");
+
+
+        await DevelopmentDataSeeder.SeedUsersAsync(
+            userManager,
+            "admin@test.local",
+            "Test Admin",
+            password,
+            "Admin");
+        
+    }
     
 }
 app.Run();
