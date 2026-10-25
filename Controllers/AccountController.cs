@@ -8,11 +8,14 @@ namespace SADAssignment.Controllers
     public class AccountController : Controller
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public AccountController(
-            SignInManager<ApplicationUser> signInManager)
+            SignInManager<ApplicationUser> signInManager,
+            UserManager<ApplicationUser> userManager)
         {
             _signInManager = signInManager;
+            _userManager = userManager;
         }
 
         [HttpGet]
@@ -49,11 +52,33 @@ namespace SADAssignment.Controllers
 
             if (result.Succeeded)
             {
+                // Return to the originally requested page if it is local.
                 if (Url.IsLocalUrl(returnUrl))
                 {
                     return LocalRedirect(returnUrl);
                 }
 
+                // Retrieve the authenticated user's account.
+                var user = await _userManager.FindByNameAsync(email);
+
+                if (user != null)
+                {
+                    // UC004 and UC005 - Tutor attendance management.
+                    if (await _userManager.IsInRoleAsync(user, "Tutor"))
+                    {
+                        return RedirectToAction(
+                            "Index", "TutorAttendance");
+                    }
+
+                    // UC002 and UC003 - Student attendance.
+                    if (await _userManager.IsInRoleAsync(user, "Student"))
+                    {
+                        return RedirectToAction(
+                            "Index", "StudentAttendance");
+                    }
+                }
+
+                // Default destination for Admin and other roles.
                 return RedirectToAction("Index", "Home");
             }
 

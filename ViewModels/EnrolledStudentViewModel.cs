@@ -15,5 +15,8 @@ namespace SADAssignment.ViewModels
             = AttendanceStatus.NotRecorded;
 
         public bool HasAttendanceRecord { get; set; }
+
+        // UC005 - Identifies the existing record to be corrected.
+        public int? AttendanceRecordID { get; set; }
     }
 }

@@ -255,15 +255,20 @@ namespace SADAssignment.Services
                         enrollment.StudentID,
                         sessionId);
 
-                students.Add(new EnrolledStudentViewModel
-                {
-                    StudentID = enrollment.StudentID,
-                    StudentName = enrollment.Student.FullName,
-                    Email = enrollment.Student.Email ?? string.Empty,
-                    Status = attendanceRecord?.Status
-                        ?? AttendanceStatus.NotRecorded,
-                    HasAttendanceRecord = attendanceRecord != null
-                });
+  
+students.Add(new EnrolledStudentViewModel
+{
+    StudentID = enrollment.StudentID,
+    StudentName = enrollment.Student.FullName,
+    Email = enrollment.Student.Email ?? string.Empty,
+    Status = attendanceRecord?.Status
+        ?? AttendanceStatus.NotRecorded,
+    HasAttendanceRecord = attendanceRecord != null,
+
+    // UC005 - Pass the existing attendance record ID to the view.
+    AttendanceRecordID = attendanceRecord?.AttendanceRecordID
+});
+
             }
 
             // Return the session details and enrolled students.
@@ -352,5 +357,99 @@ namespace SADAssignment.Services
 
             return (true, "Student attendance recorded successfully.");
         }
+
+
+        // UC005 - Tutor corrects an existing attendance record.
+        public async Task<(bool Success, string Message)> CorrectTutorAttendanceAsync(
+            string tutorId,
+            int attendanceRecordId,
+            AttendanceStatus newStatus,
+            string reason)
+        {
+            // Check that the attendance record exists.
+            var attendanceRecord = await _attendanceRepository
+                .GetAttendanceRecordByIdAsync(attendanceRecordId);
+
+            if (attendanceRecord == null)
+            {
+                return (false, "Attendance record not found.");
+            }
+
+            // Check that the Tutor is assigned to the relevant module.
+            bool isAssigned = await _attendanceRepository
+                .IsTutorAssignedAsync(
+                    tutorId,
+                    attendanceRecord.Session.OccurrenceID);
+
+            if (!isAssigned)
+            {
+                return (false, "You are not authorised to correct attendance for this session.");
+            }
+
+            // Confirm that the student is enrolled on the module.
+            bool isEnrolled = await _attendanceRepository
+                .IsStudentEnrolledAsync(
+                    attendanceRecord.StudentID,
+                    attendanceRecord.Session.OccurrenceID);
+
+            if (!isEnrolled)
+            {
+                return (false, "The student is not enrolled on this module.");
+            }
+
+            // Only allow valid attendance statuses.
+            bool isValidStatus =
+                newStatus == AttendanceStatus.Present ||
+                newStatus == AttendanceStatus.Absent ||
+                newStatus == AttendanceStatus.AuthorisedAbsence ||
+                newStatus == AttendanceStatus.LateArrival ||
+                newStatus == AttendanceStatus.LeftEarly;
+
+            if (!isValidStatus)
+            {
+                return (false, "Please select a valid attendance status.");
+            }
+
+            // A correction must include a meaningful reason.
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                return (false, "Please provide a reason for the correction.");
+            }
+
+            reason = reason.Trim();
+
+            // Prevent corrections that do not change the attendance status.
+            if (attendanceRecord.Status == newStatus)
+            {
+                return (false, "The new attendance status must be different from the existing status.");
+            }
+
+            // Preserve the original status for the audit history.
+            var previousStatus = attendanceRecord.Status;
+
+            // Create the correction audit record.
+            var correction = new AttendanceCorrection
+            {
+                AttendanceRecordID = attendanceRecord.AttendanceRecordID,
+                PreviousStatus = previousStatus,
+                NewStatus = newStatus,
+                Reason = reason,
+                CorrectedByUserID = tutorId,
+                CorrectedAt = DateTime.Now
+            };
+
+            // Update the current attendance status.
+            attendanceRecord.Status = newStatus;
+
+            // Add the correction to the audit history.
+            await _attendanceRepository
+                .AddAttendanceCorrectionAsync(correction);
+
+            // Save the updated attendance and correction together.
+            await _attendanceRepository.SaveChangesAsync();
+
+            return (true, "Student attendance corrected successfully.");
+        }
+
     }
 }

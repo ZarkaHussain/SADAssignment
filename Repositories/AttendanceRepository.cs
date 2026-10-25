@@ -134,5 +134,24 @@ namespace SADAssignment.Repositories
                     a.OccurrenceID == occurrenceId);
         }
 
+
+        // UC005 - Retrieve an existing attendance record by its ID.
+        public async Task<AttendanceRecord?> GetAttendanceRecordByIdAsync(
+            int attendanceRecordId)
+        {
+            return await _context.AttendanceRecords
+                .Include(a => a.Session)
+                .FirstOrDefaultAsync(a =>
+                    a.AttendanceRecordID == attendanceRecordId);
+        }
+
+        // UC005 - Add a correction to the attendance audit history.
+        public async Task AddAttendanceCorrectionAsync(
+            AttendanceCorrection correction)
+        {
+            await _context.AttendanceCorrections.AddAsync(correction);
+        }
+
+
     }
 }

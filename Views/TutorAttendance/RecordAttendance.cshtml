@@ -16,7 +16,8 @@
     <h1>Record Student Attendance</h1>
 
     <p class="text-muted">
-        View enrolled students and record their attendance
+        View enrolled students, record their attendance
+        and correct existing attendance records
         for the selected teaching session.
     </p>
 
@@ -99,7 +100,7 @@
                                 <th scope="col">Student Name</th>
                                 <th scope="col">Email</th>
                                 <th scope="col">Attendance Status</th>
-                                <th scope="col">Record</th>
+                                <th scope="col">Record / Correct</th>
                             </tr>
                         </thead>
 
@@ -123,15 +124,97 @@
                                     <td>@student.StudentName</td>
                                     <td>@student.Email</td>
                                     <td>@statusText</td>
+
                                     <td>
-                                        @if (student.HasAttendanceRecord)
+                                        @if (student.HasAttendanceRecord &&
+                                             student.AttendanceRecordID.HasValue)
+                                        {
+                                            // UC005 - Correct existing attendance.
+
+                                            <form asp-controller="TutorAttendance"
+                                                  asp-action="CorrectAttendance"
+                                                  method="post">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="sessionId"
+                                                       value="@Model.SessionID" />
+
+                                                <input type="hidden"
+                                                       name="attendanceRecordId"
+                                                       value="@student.AttendanceRecordID.Value" />
+
+                                                <div class="d-flex flex-wrap gap-2 align-items-center">
+
+                                                    <label class="visually-hidden"
+                                                           for="newStatus-@student.StudentID">
+                                                        Correct attendance status for @student.StudentName
+                                                    </label>
+
+                                                    <select id="newStatus-@student.StudentID"
+                                                            name="newStatus"
+                                                            class="form-select form-select-sm"
+                                                            style="max-width: 190px;"
+                                                            required>
+
+                                                        <option value="" selected disabled>
+                                                            Select new status
+                                                        </option>
+
+                                                        <option value="Present">
+                                                            Present
+                                                        </option>
+
+                                                        <option value="Absent">
+                                                            Absent
+                                                        </option>
+
+                                                        <option value="AuthorisedAbsence">
+                                                            Authorised Absence
+                                                        </option>
+
+                                                        <option value="LateArrival">
+                                                            Late Arrival
+                                                        </option>
+
+                                                        <option value="LeftEarly">
+                                                            Left Early
+                                                        </option>
+                                                    </select>
+
+                                                    <label class="visually-hidden"
+                                                           for="reason-@student.StudentID">
+                                                        Reason for correcting @student.StudentName's attendance
+                                                    </label>
+
+                                                    <input id="reason-@student.StudentID"
+                                                           type="text"
+                                                           name="reason"
+                                                           class="form-control form-control-sm"
+                                                           style="max-width: 240px;"
+                                                           placeholder="Reason for correction"
+                                                           maxlength="500"
+                                                           required />
+
+                                                    <button type="submit"
+                                                            class="btn btn-warning btn-sm">
+                                                        Save Correction
+                                                    </button>
+
+                                                </div>
+                                            </form>
+                                        }
+                                        else if (student.HasAttendanceRecord)
                                         {
                                             <span class="text-muted">
-                                                Already recorded
+                                                Attendance already recorded
                                             </span>
                                         }
                                         else
                                         {
+                                            // UC004 - Record new attendance.
+
                                             <form asp-controller="TutorAttendance"
                                                   asp-action="RecordAttendance"
                                                   method="post">
@@ -158,21 +241,27 @@
                                                             class="form-select form-select-sm"
                                                             style="max-width: 190px;"
                                                             required>
+
                                                         <option value="" selected disabled>
                                                             Select status
                                                         </option>
+
                                                         <option value="Present">
                                                             Present
                                                         </option>
+
                                                         <option value="Absent">
                                                             Absent
                                                         </option>
+
                                                         <option value="AuthorisedAbsence">
                                                             Authorised Absence
                                                         </option>
+
                                                         <option value="LateArrival">
                                                             Late Arrival
                                                         </option>
+
                                                         <option value="LeftEarly">
                                                             Left Early
                                                         </option>

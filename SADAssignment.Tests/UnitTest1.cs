@@ -255,7 +255,7 @@ namespace SADAssignment.Tests
                 r => r.SaveChangesAsync(),
                 Times.Once);
         }
-        
+
 
         [Fact]
         public async Task RecordTutorAttendanceAsync_WhenStatusIsNotRecorded_RejectsRequest()
@@ -310,4 +310,183 @@ namespace SADAssignment.Tests
 
 
     }
+    
+  
+    // UC005 - Automated tests for Tutor attendance corrections.
+    public class TutorAttendanceCorrectionTests
+    {
+        [Fact]
+        public async Task CorrectTutorAttendanceAsync_WhenTutorNotAssigned_RejectsCorrection()
+        {
+            var repositoryMock = new Mock<IAttendanceRepository>();
+
+            var record = new AttendanceRecord
+            {
+                AttendanceRecordID = 1,
+                StudentID = "student-1",
+                Status = AttendanceStatus.Absent,
+                Session = new Session { OccurrenceID = 10 }
+            };
+
+            repositoryMock
+                .Setup(r => r.GetAttendanceRecordByIdAsync(1))
+                .ReturnsAsync(record);
+
+            repositoryMock
+                .Setup(r => r.IsTutorAssignedAsync("tutor-1", 10))
+                .ReturnsAsync(false);
+
+            var service = new AttendanceService(repositoryMock.Object);
+
+            var result = await service.CorrectTutorAttendanceAsync(
+                "tutor-1", 1, AttendanceStatus.Present, "Incorrect status");
+
+            Assert.False(result.Success);
+            Assert.Contains("not authorised", result.Message);
+            Assert.Equal(AttendanceStatus.Absent, record.Status);
+
+            repositoryMock.Verify(
+                r => r.AddAttendanceCorrectionAsync(It.IsAny<AttendanceCorrection>()),
+                Times.Never);
+
+            repositoryMock.Verify(r => r.SaveChangesAsync(), Times.Never);
+        }
+
+        [Fact]
+        public async Task CorrectTutorAttendanceAsync_WhenReasonMissing_RejectsCorrection()
+        {
+            var repositoryMock = new Mock<IAttendanceRepository>();
+
+            var record = new AttendanceRecord
+            {
+                AttendanceRecordID = 1,
+                StudentID = "student-1",
+                Status = AttendanceStatus.Absent,
+                Session = new Session { OccurrenceID = 10 }
+            };
+
+            repositoryMock
+                .Setup(r => r.GetAttendanceRecordByIdAsync(1))
+                .ReturnsAsync(record);
+
+            repositoryMock
+                .Setup(r => r.IsTutorAssignedAsync("tutor-1", 10))
+                .ReturnsAsync(true);
+
+            repositoryMock
+                .Setup(r => r.IsStudentEnrolledAsync("student-1", 10))
+                .ReturnsAsync(true);
+
+            var service = new AttendanceService(repositoryMock.Object);
+
+            var result = await service.CorrectTutorAttendanceAsync(
+                "tutor-1", 1, AttendanceStatus.Present, "   ");
+
+            Assert.False(result.Success);
+            Assert.Contains("reason", result.Message);
+            Assert.Equal(AttendanceStatus.Absent, record.Status);
+
+            repositoryMock.Verify(
+                r => r.AddAttendanceCorrectionAsync(It.IsAny<AttendanceCorrection>()),
+                Times.Never);
+
+            repositoryMock.Verify(r => r.SaveChangesAsync(), Times.Never);
+        }
+
+        [Fact]
+        public async Task CorrectTutorAttendanceAsync_WhenStatusUnchanged_RejectsCorrection()
+        {
+            var repositoryMock = new Mock<IAttendanceRepository>();
+
+            var record = new AttendanceRecord
+            {
+                AttendanceRecordID = 1,
+                StudentID = "student-1",
+                Status = AttendanceStatus.Absent,
+                Session = new Session { OccurrenceID = 10 }
+            };
+
+            repositoryMock
+                .Setup(r => r.GetAttendanceRecordByIdAsync(1))
+                .ReturnsAsync(record);
+
+            repositoryMock
+                .Setup(r => r.IsTutorAssignedAsync("tutor-1", 10))
+                .ReturnsAsync(true);
+
+            repositoryMock
+                .Setup(r => r.IsStudentEnrolledAsync("student-1", 10))
+                .ReturnsAsync(true);
+
+            var service = new AttendanceService(repositoryMock.Object);
+
+            var result = await service.CorrectTutorAttendanceAsync(
+                "tutor-1", 1, AttendanceStatus.Absent, "Correction requested");
+
+            Assert.False(result.Success);
+            Assert.Contains("different", result.Message);
+
+            repositoryMock.Verify(
+                r => r.AddAttendanceCorrectionAsync(It.IsAny<AttendanceCorrection>()),
+                Times.Never);
+
+            repositoryMock.Verify(r => r.SaveChangesAsync(), Times.Never);
+        }
+
+        [Fact]
+        public async Task CorrectTutorAttendanceAsync_WhenValid_SavesCorrectionHistory()
+        {
+            var repositoryMock = new Mock<IAttendanceRepository>();
+
+            var record = new AttendanceRecord
+            {
+                AttendanceRecordID = 1,
+                StudentID = "student-1",
+                Status = AttendanceStatus.Absent,
+                Session = new Session { OccurrenceID = 10 }
+            };
+
+            repositoryMock
+                .Setup(r => r.GetAttendanceRecordByIdAsync(1))
+                .ReturnsAsync(record);
+
+            repositoryMock
+                .Setup(r => r.IsTutorAssignedAsync("tutor-1", 10))
+                .ReturnsAsync(true);
+
+            repositoryMock
+                .Setup(r => r.IsStudentEnrolledAsync("student-1", 10))
+                .ReturnsAsync(true);
+
+            var service = new AttendanceService(repositoryMock.Object);
+
+            var beforeCorrection = DateTime.Now;
+
+            var result = await service.CorrectTutorAttendanceAsync(
+                "tutor-1",
+                1,
+                AttendanceStatus.Present,
+                " Student attended but was marked absent ");
+
+            var afterCorrection = DateTime.Now;
+
+            Assert.True(result.Success);
+            Assert.Equal(AttendanceStatus.Present, record.Status);
+
+            repositoryMock.Verify(
+                r => r.AddAttendanceCorrectionAsync(
+                    It.Is<AttendanceCorrection>(c =>
+                        c.AttendanceRecordID == 1 &&
+                        c.PreviousStatus == AttendanceStatus.Absent &&
+                        c.NewStatus == AttendanceStatus.Present &&
+                        c.Reason == "Student attended but was marked absent" &&
+                        c.CorrectedByUserID == "tutor-1" &&
+                        c.CorrectedAt >= beforeCorrection &&
+                        c.CorrectedAt <= afterCorrection)),
+                Times.Once);
+
+            repositoryMock.Verify(r => r.SaveChangesAsync(), Times.Once);
+        }
+    }
+
 }

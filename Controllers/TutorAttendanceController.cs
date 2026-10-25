@@ -102,5 +102,47 @@ namespace SADAssignment.Controllers
                 new { sessionId });
         }
 
+    
+        // UC005 - Correct an existing student's attendance.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CorrectAttendance(
+            int sessionId,
+            int attendanceRecordId,
+            AttendanceStatus newStatus,
+            string reason)
+        {
+            // Identify the currently logged-in Tutor.
+            string? tutorId = _userManager.GetUserId(User);
+
+            if (string.IsNullOrEmpty(tutorId))
+            {
+                return Challenge();
+            }
+
+            // Validate and save the correction through the service layer.
+            var result = await _attendanceService.CorrectTutorAttendanceAsync(
+                tutorId,
+                attendanceRecordId,
+                newStatus,
+                reason);
+
+            // Display feedback to the Tutor.
+            if (result.Success)
+            {
+                TempData["SuccessMessage"] = result.Message;
+            }
+            else
+            {
+                TempData["ErrorMessage"] = result.Message;
+            }
+
+            // Return to the Tutor's attendance page.
+            return RedirectToAction(
+                nameof(RecordAttendance),
+                new { sessionId });
+        }
+
+
     }
 }

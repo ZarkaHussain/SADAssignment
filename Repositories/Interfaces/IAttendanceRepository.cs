@@ -36,13 +36,25 @@ namespace SADAssignment.Repositories.Interfaces
         // UC004 - Retrieve students enrolled on a module occurrence.
         Task<List<StudentEnrollment>> GetEnrolledStudentsAsync(
             int occurrenceId);
-            
-        
+
+
         // UC004 - Check whether a Tutor is assigned to a module occurrence.
         Task<bool> IsTutorAssignedAsync(
             string tutorId,
             int occurrenceId);
 
+    
+        // UC005 - Retrieve an attendance record by its ID.
+        Task<AttendanceRecord?> GetAttendanceRecordByIdAsync(
+            int attendanceRecordId);
+
+        // UC005 - Store a correction in the audit history.
+        Task AddAttendanceCorrectionAsync(
+            AttendanceCorrection correction);
+
+
 
     }
+    
+    
 }

@@ -34,5 +34,16 @@ namespace SADAssignment.Services.Interfaces
             string studentId,
             int sessionId,
             AttendanceStatus status);
+
+        
+        // UC005 - Tutor corrects an existing attendance record.
+        Task<(bool Success, string Message)> CorrectTutorAttendanceAsync(
+            string tutorId,
+            int attendanceRecordId,
+            AttendanceStatus newStatus,
+            string reason);
+
     }
+
+    
 }
