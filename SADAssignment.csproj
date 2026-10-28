@@ -17,6 +17,9 @@
   </ItemGroup>
 <ItemGroup>
   <Compile Remove="SADAssignment.Tests/**/*.cs" />
+  <Content Remove="SADAssignment.Tests/**" />
+  <None Remove="SADAssignment.Tests/**" />
+  <EmbeddedResource Remove="SADAssignment.Tests/**" />
 </ItemGroup>
 
 </Project>

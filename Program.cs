@@ -168,3 +168,5 @@ await DevelopmentDataSeeder.SeedUsersAsync(
     
 }
 app.Run();
+
+public partial class Program { }
