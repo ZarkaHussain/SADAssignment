@@ -65,43 +65,48 @@
                     </p>
 
                     @{
+                        // Completed sessions count towards attendance,
+                        // except authorised absences.
                         var eligibleSessions = module.TotalSessions
-                            - module.AuthorisedAbsences
-                            - module.NotRecordedSessions;
+                            - module.AuthorisedAbsences;
                     }
 
-                    <p>
-                        <strong>Attendance percentage:</strong>
 
-                        @if (eligibleSessions > 0)
-                        {
-                            <span>
-                                @module.AttendancePercentage.ToString("0.0")%
-                            </span>
+<p>
+    <strong>Attendance percentage:</strong>
 
-                            <span class="text-muted">
-                                (based on @eligibleSessions recorded, eligible
-                                @(eligibleSessions == 1 ? "session" : "sessions"))
-                            </span>
-                        }
-                        else
-                        {
-                            <span>Not yet available</span>
-                        }
-                    </p>
+    @if (eligibleSessions > 0)
+    {
+        <span>
+            @module.AttendancePercentage.ToString("0.0")%
+        </span>
 
-                    @if (module.NotRecordedSessions > 0)
-                    {
-                        <p class="text-muted">
-                            @module.NotRecordedSessions completed
-                            @(module.NotRecordedSessions == 1
-                                ? "session is"
-                                : "sessions are")
-                            awaiting attendance confirmation.
-                            These sessions are not yet included
-                            in the attendance percentage.
-                        </p>
-                    }
+        <span class="text-muted">
+            (based on @eligibleSessions eligible
+            completed
+            @(eligibleSessions == 1 ? "session" : "sessions"))
+        </span>
+    }
+    else
+    {
+        <span>Not yet available</span>
+    }
+</p>
+
+@if (module.NotRecordedSessions > 0)
+{
+    <p class="text-muted">
+        @module.NotRecordedSessions completed
+        @(module.NotRecordedSessions == 1
+            ? "session has"
+            : "sessions have")
+        no attendance record.
+
+        These sessions currently count as
+        non-attendance when calculating the
+        attendance percentage.
+    </p>
+}
 
                     <h3 class="h6 mt-4">Session History</h3>
 

@@ -1,0 +1,85 @@
+
+@model List<SADAssignment.Models.ApplicationUser>
+
+@{
+    ViewData["Title"] = "Attendance Reports";
+}
+
+<div class="mb-4">
+    <h1 class="h2">Attendance Reports</h1>
+    <p class="text-muted">
+        View an individual student's attendance summary,
+        compliance status and escalation information.
+    </p>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white">
+        <h2 class="h5 mb-0">Individual Student Attendance Report</h2>
+    </div>
+
+    <div class="card-body">
+        <form asp-controller="Reporting"
+              asp-action="IndividualReport"
+              method="get">
+
+            <div class="mb-3">
+                <label for="studentId" class="form-label">
+                    Select Student
+                </label>
+
+                <select id="studentId"
+                        name="studentId"
+                        class="form-select"
+                        required>
+                    <option value="">-- Select a student --</option>
+
+                    @foreach (var student in Model)
+                    {
+                        <option value="@student.Id">
+                            @student.Email
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="periodStart" class="form-label">
+                        Reporting Period Start
+                    </label>
+
+                    <input type="date"
+                           id="periodStart"
+                           name="periodStart"
+                           class="form-control"
+                           value="2026-09-14"
+                           required />
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="periodEnd" class="form-label">
+                        Reporting Period End
+                    </label>
+
+                    <input type="date"
+                           id="periodEnd"
+                           name="periodEnd"
+                           class="form-control"
+                           value="2026-10-05"
+                           required />
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                View Attendance Report
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="alert alert-secondary mt-4">
+    <strong>Proof of Concept:</strong>
+    This page uses fictional student records and
+    development-only academic access restrictions.
+</div>

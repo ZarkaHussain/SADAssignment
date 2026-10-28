@@ -1,0 +1,110 @@
+
+@model SADAssignment.ViewModels.IndividualStudentAttendanceReportViewModel
+
+@{
+    ViewData["Title"] = "Individual Student Attendance Report";
+}
+
+<h2>Individual Student Attendance Report</h2>
+
+<hr />
+
+<h4>Student Information</h4>
+
+<table class="table table-bordered">
+    <tbody>
+        <tr>
+            <th>Student Name</th>
+            <td>@Model.StudentName</td>
+        </tr>
+        <tr>
+            <th>Student ID</th>
+            <td>@Model.StudentID</td>
+        </tr>
+        <tr>
+            <th>Module</th>
+            <td>@Model.ModuleName</td>
+        </tr>
+        <tr>
+            <th>Reporting Period</th>
+            <td>
+                @Model.PeriodStart.ToString("dd/MM/yyyy")
+                -
+                @Model.PeriodEnd.ToString("dd/MM/yyyy")
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<h4>Attendance Summary</h4>
+
+<table class="table table-bordered">
+    <tbody>
+        <tr>
+            <th>Total Sessions</th>
+            <td>@Model.TotalSessions</td>
+        </tr>
+        <tr>
+            <th>Attended Sessions</th>
+            <td>@Model.AttendedSessions</td>
+        </tr>
+        <tr>
+            <th>Absent Sessions</th>
+            <td>@Model.AbsentSessions</td>
+        </tr>
+        <tr>
+            <th>Authorised Absences</th>
+            <td>@Model.AuthorisedAbsences</td>
+        </tr>
+        <tr>
+    <th>Late Arrivals</th>
+    <td>@Model.LateArrivals</td>
+</tr>
+
+<tr>
+    <th>Early Departures</th>
+    <td>@Model.EarlyDepartures</td>
+</tr>
+        <tr>
+            <th>Attendance Percentage</th>
+            <td>@Model.AttendancePercentage.ToString("0.0")%</td>
+        </tr>
+    </tbody>
+</table>
+
+<h4>Attendance Status</h4>
+
+<table class="table table-bordered">
+    <tbody>
+        <tr>
+            <th>Compliance Status</th>
+            <td>
+                @if (Model.IsCompliant)
+                {
+                    <span class="text-success">Compliant</span>
+                }
+                else
+                {
+                    <span class="text-danger">Non-Compliant</span>
+                }
+            </td>
+        </tr>
+        <tr>
+            <th>Escalation Status</th>
+            <td>
+                @if (Model.IsEscalated)
+                {
+                    <span class="text-danger">Escalation Required</span>
+                }
+                else
+                {
+                    <span class="text-success">No Escalation Required</span>
+                }
+            </td>
+        </tr>
+        <tr>
+    <th>Consecutive Weeks Without Engagement</th>
+    <td>@Model.ConsecutiveWeeksWithoutEngagement</td>
+</tr>
+    </tbody>
+</table>

@@ -183,10 +183,10 @@ namespace SADAssignment.Services
                     }
                 }
 
-                // Exclude authorised absences and unfinalised records.
-                int eligibleSessions = summary.TotalSessions
-                    - summary.AuthorisedAbsences
-                    - summary.NotRecordedSessions;
+                // BR17-BR20: Completed sessions without an attendance record
+            // count as non-attendance. Authorised absences are excluded.
+        int eligibleSessions = summary.TotalSessions
+        - summary.AuthorisedAbsences;
 
                 summary.AttendancePercentage = eligibleSessions > 0
                     ? Math.Round(

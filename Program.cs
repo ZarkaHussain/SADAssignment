@@ -14,6 +14,8 @@ var builder = WebApplication.CreateBuilder(args);
 //attendance repository and service dependency injection
 builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddScoped<IAcademicDataService, AcademicDataService>();
+builder.Services.AddScoped<IReportingService, ReportingService>();
 
 // Add MVC controllers and views.
 builder.Services.AddControllersWithViews();
@@ -97,6 +99,67 @@ using (var scope = app.Services.CreateScope())
             "Test Admin",
             password,
             "Admin");
+        
+        // Module Leader test account
+await DevelopmentDataSeeder.SeedUsersAsync(
+    userManager,
+    "moduleleader@test.local",
+    "Test Module Leader",
+    password,
+    "ModuleLeader");
+    
+
+await DevelopmentDataSeeder.SeedUsersAsync(
+    userManager,
+    "unassignedstudent@test.local",
+    "Unassigned Test Student",
+    password,
+    "Student");
+
+// Additional fictional students for attendance testing.
+await DevelopmentDataSeeder.SeedUsersAsync(
+    userManager,
+    "student75@test.local",
+    "Student 75 Percent",
+    password,
+    "Student");
+
+await DevelopmentDataSeeder.SeedUsersAsync(
+    userManager,
+    "student60@test.local",
+    "Student 60 Percent",
+    password,
+    "Student");
+
+await DevelopmentDataSeeder.SeedUsersAsync(
+    userManager,
+    "studentescalation@test.local",
+    "Student Escalation",
+    password,
+    "Student");
+
+await DevelopmentDataSeeder.SeedUsersAsync(
+    userManager,
+    "studentabsence@test.local",
+    "Student Authorised Absence",
+    password,
+    "Student");
+
+// Course Leader test account
+        await DevelopmentDataSeeder.SeedUsersAsync(
+            userManager,
+            "courseleader@test.local",
+            "Test Course Leader",
+            password,
+            "CourseLeader");
+
+// Academic Adviser test account
+await DevelopmentDataSeeder.SeedUsersAsync(
+    userManager,
+    "academicadviser@test.local",
+    "Test Academic Adviser",
+    password,
+    "AcademicAdviser");
         var dbContext = scope.ServiceProvider
         .GetRequiredService<ApplicationDbContext>();
 

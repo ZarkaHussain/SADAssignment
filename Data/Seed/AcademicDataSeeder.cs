@@ -11,7 +11,7 @@ namespace SADAssignment.Data.Seed
             ApplicationDbContext context,
             UserManager<ApplicationUser> userManager)
         {
-            // Find the module or create it if it does not exist.
+            // Find or create the module.
             var module = await context.Modules
                 .FirstOrDefaultAsync(m => m.ModuleCode == "COMP301");
 
@@ -27,7 +27,7 @@ namespace SADAssignment.Data.Seed
                 await context.SaveChangesAsync();
             }
 
-            // Find the module occurrence or create it.
+            // Find or create the module occurrence.
             var occurrence = await context.ModuleOccurrences
                 .FirstOrDefaultAsync(o =>
                     o.ModuleID == module.ModuleID &&
@@ -47,7 +47,7 @@ namespace SADAssignment.Data.Seed
                 await context.SaveChangesAsync();
             }
 
-            // Only add the example sessions if they do not exist.
+            // Create the original example sessions if none exist.
             if (!await context.Sessions
                 .AnyAsync(s => s.OccurrenceID == occurrence.OccurrenceID))
             {
@@ -79,14 +79,44 @@ namespace SADAssignment.Data.Seed
                     }
                 };
 
-                
                 context.Sessions.AddRange(sessions);
                 await context.SaveChangesAsync();
             }
 
+            // Create fixed historical sessions for UC021 reporting tests.
+            var reportingSessionDates = new[]
+            {
+                new DateTime(2026, 9, 14, 10, 0, 0),
+                new DateTime(2026, 9, 21, 10, 0, 0),
+                new DateTime(2026, 9, 28, 10, 0, 0),
+                new DateTime(2026, 10, 5, 10, 0, 0)
+            };
+
+            foreach (var sessionDate in reportingSessionDates)
+            {
+                bool sessionExists = await context.Sessions
+                    .AnyAsync(s =>
+                        s.OccurrenceID == occurrence.OccurrenceID &&
+                        s.SessionType == "UC021 Reporting Test" &&
+                        s.StartTime == sessionDate);
+
+                if (!sessionExists)
+                {
+                    context.Sessions.Add(new Session
+                    {
+                        OccurrenceID = occurrence.OccurrenceID,
+                        SessionType = "UC021 Reporting Test",
+                        StartTime = sessionDate,
+                        EndTime = sessionDate.AddHours(2),
+                        Location = "Reporting Test Room"
+                    });
+                }
+            }
+
+            await context.SaveChangesAsync();
 
             // Development-only session for testing UC002.
-            // Keep one test session and refresh its time on startup.
+            // Refresh the session time whenever the application starts.
             var testSession = await context.Sessions
                 .FirstOrDefaultAsync(s =>
                     s.OccurrenceID == occurrence.OccurrenceID &&
@@ -113,10 +143,12 @@ namespace SADAssignment.Data.Seed
 
             await context.SaveChangesAsync();
 
+            // Find the original development student and tutor.
+            var student = await userManager.FindByEmailAsync(
+                "student@test.local");
 
-            // Find the development student and tutor accounts.
-            var student = await userManager.FindByEmailAsync("student@test.local");
-            var tutor = await userManager.FindByEmailAsync("tutor@test.local");
+            var tutor = await userManager.FindByEmailAsync(
+                "tutor@test.local");
 
             if (student == null || tutor == null)
             {
@@ -124,7 +156,7 @@ namespace SADAssignment.Data.Seed
                     "Development student or tutor account was not found.");
             }
 
-            // Enrol the student on the module occurrence.
+            // Enrol the original student.
             bool studentEnrolled = await context.StudentEnrollments
                 .AnyAsync(e =>
                     e.StudentID == student.Id &&
@@ -154,9 +186,156 @@ namespace SADAssignment.Data.Seed
                 });
             }
 
-            await context.SaveChangesAsync();
-        }
-    }
-}
+            // Enrol additional fictional students for attendance testing.
+            var testStudentEmails = new[]
+            {
+                "student75@test.local",
+                "student60@test.local",
+                "studentescalation@test.local",
+                "studentabsence@test.local"
+            };
 
-            
+            foreach (var email in testStudentEmails)
+            {
+                var testStudent = await userManager.FindByEmailAsync(email);
+
+                if (testStudent == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Test student not found: {email}");
+                }
+
+                bool alreadyEnrolled = await context.StudentEnrollments
+                    .AnyAsync(e =>
+                        e.StudentID == testStudent.Id &&
+                        e.OccurrenceID == occurrence.OccurrenceID);
+
+                if (!alreadyEnrolled)
+                {
+                    context.StudentEnrollments.Add(new StudentEnrollment
+                    {
+                        StudentID = testStudent.Id,
+                        OccurrenceID = occurrence.OccurrenceID
+                    });
+                }
+            }
+
+            await context.SaveChangesAsync();
+
+            // UC021: Create attendance records for the 75% test student.
+            var student75 = await userManager.FindByEmailAsync(
+                "student75@test.local");
+
+            if (student75 == null)
+            {
+                throw new InvalidOperationException(
+                    "75% test student was not found.");
+            }
+
+            var reportingSessions = await context.Sessions
+                .Where(s =>
+                    s.OccurrenceID == occurrence.OccurrenceID &&
+                    s.SessionType == "UC021 Reporting Test")
+                .OrderBy(s => s.StartTime)
+                .ToListAsync();
+
+            if (reportingSessions.Count != 4)
+            {
+                throw new InvalidOperationException(
+                    "Expected four UC021 reporting test sessions.");
+            }
+
+            for (int i = 0; i < reportingSessions.Count; i++)
+            {
+                var session = reportingSessions[i];
+
+                bool recordExists = await context.AttendanceRecords
+                    .AnyAsync(a =>
+                        a.StudentID == student75.Id &&
+                        a.SessionID == session.SessionID);
+
+                if (!recordExists)
+                {
+                    context.AttendanceRecords.Add(new AttendanceRecord
+                    {
+                        StudentID = student75.Id,
+                        SessionID = session.SessionID,
+                        Status = i < 3
+                            ? AttendanceStatus.Present
+                            : AttendanceStatus.Absent,
+                        RecordedAt = session.EndTime,
+                        RecordedByUserID = tutor.Id
+                    });
+                }
+            }
+
+            await context.SaveChangesAsync();
+
+            // UC021 - Seed additional attendance scenarios.
+            var attendanceScenarios = new Dictionary<string, AttendanceStatus[]>
+            {
+                ["student60@test.local"] = new[]
+                {
+                    AttendanceStatus.Present,
+                    AttendanceStatus.Absent,
+                    AttendanceStatus.Present,
+                    AttendanceStatus.Absent
+                },
+                ["studentescalation@test.local"] = new[]
+                {
+                    AttendanceStatus.Present,
+                    AttendanceStatus.Absent,
+                    AttendanceStatus.Absent,
+                    AttendanceStatus.Present
+                },
+                ["studentabsence@test.local"] = new[]
+                {
+                    AttendanceStatus.Present,
+                    AttendanceStatus.AuthorisedAbsence,
+                    AttendanceStatus.Present,
+                    AttendanceStatus.AuthorisedAbsence
+                }
+            };
+
+            foreach (var scenario in attendanceScenarios)
+            {
+                var testStudent = await userManager.FindByEmailAsync(
+                    scenario.Key);
+
+                if (testStudent == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Test student not found: {scenario.Key}");
+                }
+
+                for (int i = 0; i < reportingSessions.Count; i++)
+                {
+                    var session = reportingSessions[i];
+
+                    bool recordExists = await context.AttendanceRecords
+                        .AnyAsync(a =>
+                            a.StudentID == testStudent.Id &&
+                            a.SessionID == session.SessionID);
+
+                    if (!recordExists)
+                    {
+                        context.AttendanceRecords.Add(new AttendanceRecord
+                        {
+                            StudentID = testStudent.Id,
+                            SessionID = session.SessionID,
+                            Status = scenario.Value[i],
+                            RecordedAt = session.EndTime,
+                            RecordedByUserID = tutor.Id
+                        });
+                    }
+                }
+            }
+
+            await context.SaveChangesAsync();
+
+        }
+
+    }
+    
+    
+}

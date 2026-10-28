@@ -74,7 +74,7 @@ namespace SADAssignment.Controllers
                     if (await _userManager.IsInRoleAsync(user, "Student"))
                     {
                         return RedirectToAction(
-                            "Index", "StudentAttendance");
+                            "Index", "Attendance");
                     }
                 }
 

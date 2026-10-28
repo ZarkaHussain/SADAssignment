@@ -93,6 +93,17 @@ namespace SADAssignment.Repositories
                 .ToListAsync();
         }
 
+
+        // UC021 - Retrieve student details for reporting.
+        public async Task<ApplicationUser?> GetStudentByIdAsync(
+            string studentId)
+        {
+            return await _context.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Id == studentId);
+        }
+
+
         // UC004 - Retrieve sessions for modules assigned to the Tutor.
         public async Task<List<Session>> GetTutorSessionsAsync(
             string tutorId)

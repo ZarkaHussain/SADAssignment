@@ -1,8 +1,264 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿
+@{
+    ViewData["Title"] = "Home";
+
+    bool isStudent = User.IsInRole("Student");
+    bool isTutor = User.IsInRole("Tutor");
+
+    bool isAcademicStaff =
+        User.IsInRole("ModuleLeader") ||
+        User.IsInRole("CourseLeader") ||
+        User.IsInRole("AcademicAdviser");
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="py-4">
+
+    <div class="mb-5">
+        <h1 class="display-6 fw-bold">
+            Attendance Monitoring System
+        </h1>
+
+        <p class="lead text-muted">
+            Manage and monitor university attendance
+            securely and efficiently.
+        </p>
+    </div>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="mb-4">
+            <h2 class="h4">
+                @if (isStudent)
+                {
+                    <text>Student Dashboard</text>
+                }
+                else if (isTutor)
+                {
+                    <text>Tutor Dashboard</text>
+                }
+                else if (isAcademicStaff)
+                {
+                    <text>Academic Staff Dashboard</text>
+                }
+                else
+                {
+                    <text>Dashboard</text>
+                }
+            </h2>
+
+            <p class="text-muted">
+                Select an available function below.
+            </p>
+        </div>
+
+        <div class="row g-4">
+
+            @if (isStudent)
+            {
+                <!-- UC002: Register Attendance -->
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body p-4 d-flex flex-column">
+
+                            <h3 class="h5">
+                                Register Attendance
+                            </h3>
+
+                            <p class="text-muted">
+                                Register your attendance for an
+                                eligible, in-progress class session.
+                            </p>
+
+                            <div class="mb-3">
+                                <span class="badge bg-secondary">
+                                    UC002
+                                </span>
+                            </div>
+
+                            <div class="mt-auto">
+                                <a asp-controller="Attendance"
+                                   asp-action="Index"
+                                   class="btn btn-primary">
+                                    Register Attendance
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- UC003: View Module Attendance -->
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body p-4 d-flex flex-column">
+
+                            <h3 class="h5">
+                                My Attendance
+                            </h3>
+
+                            <p class="text-muted">
+                                View your module attendance
+                                percentages and attendance history.
+                            </p>
+
+                            <div class="mb-3">
+                                <span class="badge bg-secondary">
+                                    UC003
+                                </span>
+                            </div>
+
+                            <div class="mt-auto">
+                                <a asp-controller="Attendance"
+                                   asp-action="ModuleAttendance"
+                                   class="btn btn-outline-primary">
+                                    View My Attendance
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            }
+
+@if (isTutor)
+{
+    <!-- UC004: Record Student Attendance -->
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body p-4 d-flex flex-column">
+
+                <h3 class="h5">
+                    Record Student Attendance
+                </h3>
+
+                <p class="text-muted">
+                    Select one of your assigned teaching
+                    sessions and manually record student
+                    attendance.
+                </p>
+
+                <div class="mb-3">
+                    <span class="badge bg-secondary">
+                        UC004
+                    </span>
+                </div>
+
+                <div class="mt-auto">
+                    <a asp-controller="TutorAttendance"
+                       asp-action="Index"
+                       class="btn btn-primary">
+                        Record Attendance
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- UC005: Correct Student Attendance -->
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body p-4 d-flex flex-column">
+
+                <h3 class="h5">
+                    Correct Attendance
+                </h3>
+
+                <p class="text-muted">
+                    Select an assigned teaching session
+                    to correct an existing attendance record.
+                    A reason for the correction is required.
+                </p>
+
+                <div class="mb-3">
+                    <span class="badge bg-secondary">
+                        UC005
+                    </span>
+                </div>
+
+                <div class="mt-auto">
+                    <a asp-controller="TutorAttendance"
+                       asp-action="Index"
+                       class="btn btn-outline-primary">
+                        Select Session to Correct
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+}
+
+ 
+            @if (isAcademicStaff)
+            {
+                <!-- UC021: Individual Student Report -->
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body p-4 d-flex flex-column">
+
+                            <h3 class="h5">
+                                Individual Attendance Reports
+                            </h3>
+
+                            <p class="text-muted">
+                                View student attendance totals,
+                                percentages, compliance and
+                                escalation information.
+                            </p>
+
+                            <div class="mb-3">
+                                <span class="badge bg-secondary">
+                                    UC021
+                                </span>
+                            </div>
+
+                            <div class="mt-auto">
+                                <a asp-controller="Reporting"
+                                   asp-action="Index"
+                                   class="btn btn-primary">
+                                    View Reports
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            }
+
+        </div>
+
+        <div class="alert alert-light border mt-5">
+            <strong>Proof of Concept</strong>
+
+            <p class="mb-0 mt-2 text-muted">
+                This application demonstrates selected
+                attendance recording, management and
+                reporting functions using fictional
+                academic data.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+
+                <h2 class="h4">Welcome</h2>
+
+                <p class="text-muted">
+                    Sign in to access your attendance
+                    functions and reports.
+                </p>
+
+                <a asp-controller="Account"
+                   asp-action="Login"
+                   class="btn btn-primary">
+                    Sign In
+                </a>
+
+            </div>
+        </div>
+    }
+
 </div>

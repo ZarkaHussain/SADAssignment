@@ -32,18 +32,15 @@ namespace SADAssignment.Repositories.Interfaces
         Task<List<Session>> GetTutorSessionsAsync(
             string tutorId);
 
-
         // UC004 - Retrieve students enrolled on a module occurrence.
         Task<List<StudentEnrollment>> GetEnrolledStudentsAsync(
             int occurrenceId);
-
 
         // UC004 - Check whether a Tutor is assigned to a module occurrence.
         Task<bool> IsTutorAssignedAsync(
             string tutorId,
             int occurrenceId);
 
-    
         // UC005 - Retrieve an attendance record by its ID.
         Task<AttendanceRecord?> GetAttendanceRecordByIdAsync(
             int attendanceRecordId);
@@ -52,9 +49,8 @@ namespace SADAssignment.Repositories.Interfaces
         Task AddAttendanceCorrectionAsync(
             AttendanceCorrection correction);
 
-
-
+        // UC021 - Retrieve student details for reporting.
+        Task<ApplicationUser?> GetStudentByIdAsync(
+            string studentId);
     }
-    
-    
 }

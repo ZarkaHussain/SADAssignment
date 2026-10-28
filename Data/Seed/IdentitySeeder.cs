@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Identity;
 
 namespace SADAssignment.Data.Seed
@@ -8,7 +7,15 @@ namespace SADAssignment.Data.Seed
         public static async Task SeedRolesAsync(
             RoleManager<IdentityRole> roleManager)
         {
-            string[] roles = { "Student", "Tutor", "Admin" };
+            string[] roles =
+            {
+                "Student",
+                "Tutor",
+                "Admin",
+                "ModuleLeader",
+                "CourseLeader",
+                "AcademicAdviser"
+            };
 
             foreach (var role in roles)
             {
