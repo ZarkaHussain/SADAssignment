@@ -2,46 +2,129 @@
 @model List<SADAssignment.ViewModels.TutorSessionViewModel>
 
 @{
-    ViewData["Title"] = "Tutor Attendance Management";
+    string mode = ViewBag.Mode as string == "correct"
+        ? "correct"
+        : "record";
+
+    bool isCorrectionMode = mode == "correct";
+
+    ViewData["Title"] = isCorrectionMode
+        ? "Correct Attendance"
+        : "Record Student Attendance";
 }
 
-<div class="container mt-4">
-    <h1>Tutor Attendance Management</h1>
+<div class="attendance-page py-4">
 
-    <p class="text-muted">
-        View your assigned teaching sessions and manage
-        student attendance.
-    </p>
+    <!-- Page heading -->
+    <div class="mb-4">
+        <p class="text-uppercase fw-bold mb-2"
+           style="color: #6536a5; letter-spacing: 1.5px; font-size: 0.8rem;">
+            Tutor Workspace · @(isCorrectionMode ? "UC005" : "UC004")
+        </p>
 
-    <section class="card mb-4">
-        <div class="card-header">
-            <h2 class="h5 mb-0">My Teaching Sessions</h2>
+        <h1 class="display-6 fw-bold mb-2">
+            @(isCorrectionMode ? "Correct Attendance" : "Record Student Attendance")
+        </h1>
+
+        <p class="text-muted mb-0">
+            @if (isCorrectionMode)
+            {
+                <text>
+                    Select an assigned teaching session to correct an
+                    existing attendance record. Every correction must
+                    include a reason.
+                </text>
+            }
+            else
+            {
+                <text>
+                    Select an assigned teaching session to record
+                    attendance for enrolled students.
+                </text>
+            }
+        </p>
+    </div>
+
+    <!-- Purple introduction banner -->
+    <section class="rounded-4 p-4 p-md-5 mb-4 text-white"
+             style="background: linear-gradient(110deg, #48247e, #7846b4);"
+             aria-labelledby="tutor-session-title">
+
+        <p class="text-uppercase fw-semibold mb-2"
+           style="letter-spacing: 1.5px; font-size: 0.8rem;">
+            AttendanceHub
+        </p>
+
+        <h2 id="tutor-session-title" class="h3 fw-bold text-white">
+            @(isCorrectionMode ? "Select a Session to Correct" : "My Teaching Sessions")
+        </h2>
+
+        <p class="mb-0 text-white">
+            @if (isCorrectionMode)
+            {
+                <text>
+                    Choose a session containing an existing attendance
+                    record that needs correcting.
+                </text>
+            }
+            else
+            {
+                <text>
+                    Choose a session to record student attendance.
+                </text>
+            }
+        </p>
+    </section>
+
+    <!-- Teaching sessions -->
+    <section class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4"
+             aria-labelledby="assigned-sessions-title">
+
+        <div class="card-header border-0 px-4 py-3"
+             style="background-color: #f0e9fa;">
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <h2 id="assigned-sessions-title"
+                    class="h5 fw-bold mb-0"
+                    style="color: #48247e;">
+                    Assigned Sessions
+                </h2>
+
+                <span class="badge rounded-pill"
+                      style="background-color: #48247e; color: white;">
+                    @(Model?.Count ?? 0)
+                    @((Model?.Count ?? 0) == 1 ? "Session" : "Sessions")
+                </span>
+            </div>
         </div>
 
-        <div class="card-body">
+        <div class="card-body p-0">
 
-            @if (!Model.Any())
+            @if (Model == null || !Model.Any())
             {
-                <div class="alert alert-info" role="status">
-                    You currently have no assigned teaching sessions.
+                <div class="p-4">
+                    <div class="alert alert-info mb-0" role="status">
+                        You currently have no assigned teaching sessions.
+                    </div>
                 </div>
             }
             else
             {
                 <div class="table-responsive">
-                    <table class="table table-striped">
-                        <caption>
+                    <table class="table table-hover align-middle mb-0">
+
+                        <caption class="visually-hidden">
                             Teaching sessions assigned to you
                         </caption>
 
-                        <thead>
+                        <thead style="background-color: #f8f5fc;">
                             <tr>
-                                <th scope="col">Module</th>
-                                <th scope="col">Session</th>
-                                <th scope="col">Date</th>
-                                <th scope="col">Time</th>
-                                <th scope="col">Location</th>
-                                <th scope="col">Action</th>
+                                <th scope="col" class="px-4 py-3">Module</th>
+                                <th scope="col" class="py-3">Session</th>
+                                <th scope="col" class="py-3">Date</th>
+                                <th scope="col" class="py-3">Time</th>
+                                <th scope="col" class="py-3">Location</th>
+                                <th scope="col" class="py-3">Action</th>
                             </tr>
                         </thead>
 
@@ -49,33 +132,43 @@
                             @foreach (var session in Model)
                             {
                                 <tr>
-                                    <td>
+                                    <td class="px-4 py-3">
                                         <strong>@session.ModuleCode</strong>
-                                        <div class="text-muted">
+
+                                        <div class="text-muted small">
                                             @session.ModuleName
                                         </div>
                                     </td>
 
-                                    <td>@session.SessionType</td>
+                                    <td class="py-3">
+                                        @session.SessionType
+                                    </td>
 
-                                    <td>
+                                    <td class="py-3">
                                         @session.StartTime.ToString("dd MMM yyyy")
                                     </td>
 
-                                    <td>
+                                    <td class="py-3">
                                         @session.StartTime.ToString("HH:mm")
                                         -
                                         @session.EndTime.ToString("HH:mm")
                                     </td>
 
-                                    <td>@session.Location</td>
+                                    <td class="py-3">
+                                        @session.Location
+                                    </td>
 
-                                    <td>
+                                    <td class="py-3">
                                         <a asp-controller="TutorAttendance"
                                            asp-action="RecordAttendance"
                                            asp-route-sessionId="@session.SessionID"
-                                           class="btn btn-primary btn-sm">
-                                            Record Attendance
+                                           asp-route-mode="@mode"
+                                           class="btn btn-primary btn-sm"
+                                           aria-label="@(isCorrectionMode ? "Correct attendance" : "Record attendance") for @session.ModuleCode @session.SessionType on @session.StartTime.ToString("dd MMM yyyy")">
+
+                                            @(isCorrectionMode ? "Correct Attendance" : "Record Attendance")
+
+                                            <span aria-hidden="true">&rarr;</span>
                                         </a>
                                     </td>
                                 </tr>
@@ -87,4 +180,43 @@
 
         </div>
     </section>
+
+    <!-- Information notice -->
+    <aside class="rounded-3 p-4"
+           style="background-color: #f5f0fc; border: 1px solid #e5d9f5;">
+
+        <h2 class="h6 fw-bold mb-2" style="color: #48247e;">
+            @(isCorrectionMode ? "About attendance corrections" : "About recording attendance")
+        </h2>
+
+        <p class="mb-0">
+            @if (isCorrectionMode)
+            {
+                <text>
+                    Only existing attendance records can be corrected.
+                    Each correction requires a reason and is recorded
+                    in the audit trail with the previous status,
+                    updated status, date and responsible tutor.
+                </text>
+            }
+            else
+            {
+                <text>
+                    You can record attendance for students enrolled
+                    in your assigned teaching sessions. Existing
+                    records should be updated using the Correct
+                    Attendance workflow.
+                </text>
+            }
+        </p>
+    </aside>
+
+    <div class="mt-4">
+        <a asp-controller="Home"
+           asp-action="Index"
+           class="btn btn-outline-primary">
+            &larr; Back to Dashboard
+        </a>
+    </div>
+
 </div>

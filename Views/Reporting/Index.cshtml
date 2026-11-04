@@ -5,81 +5,172 @@
     ViewData["Title"] = "Attendance Reports";
 }
 
-<div class="mb-4">
-    <h1 class="h2">Attendance Reports</h1>
-    <p class="text-muted">
-        View an individual student's attendance summary,
-        compliance status and escalation information.
-    </p>
-</div>
+<div class="reporting-page py-4">
 
-<div class="card shadow-sm">
-    <div class="card-header bg-white">
-        <h2 class="h5 mb-0">Individual Student Attendance Report</h2>
+    <!-- Page heading -->
+    <div class="mb-4">
+        <span class="section-eyebrow">
+            ACADEMIC STAFF WORKSPACE
+        </span>
+
+        <h1 class="display-6 fw-bold mb-2">
+            Attendance Reports
+        </h1>
+
+        <p class="text-muted mb-0">
+            Review individual student attendance, compliance
+            and escalation information.
+        </p>
     </div>
 
-    <div class="card-body">
-        <form asp-controller="Reporting"
-              asp-action="IndividualReport"
-              method="get">
+    <!-- Purple introduction banner -->
+    <section class="dashboard-hero mb-4"
+             aria-labelledby="reporting-banner-title">
 
-            <div class="mb-3">
-                <label for="studentId" class="form-label">
-                    Select Student
-                </label>
+        <div class="dashboard-hero-content">
+            <span class="dashboard-eyebrow">
+                ATTENDANCEHUB REPORTING
+            </span>
 
-                <select id="studentId"
-                        name="studentId"
-                        class="form-select"
-                        required>
-                    <option value="">-- Select a student --</option>
+            <h2 id="reporting-banner-title" class="h3 text-white">
+                Individual Student Reports
+            </h2>
 
-                    @foreach (var student in Model)
-                    {
-                        <option value="@student.Id">
-                            @student.Email
+            <p>
+                Select a student and reporting period to
+                generate an attendance summary.
+            </p>
+        </div>
+
+        <div class="dashboard-hero-decoration" aria-hidden="true">
+            <span class="hero-circle hero-circle-one"></span>
+            <span class="hero-circle hero-circle-two"></span>
+        </div>
+
+    </section>
+
+    <!-- Report selection form -->
+    <section class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4"
+             aria-labelledby="report-form-title">
+
+        <div class="card-header border-0 px-4 py-3"
+             style="background-color: #f0e9fa;">
+
+            <h2 id="report-form-title"
+                class="h5 fw-bold mb-0"
+                style="color: #48247e;">
+                Generate Attendance Report
+            </h2>
+        </div>
+
+        <div class="card-body p-4 p-md-5">
+
+            <form asp-controller="Reporting"
+                  asp-action="IndividualReport"
+                  method="get">
+
+                <div class="mb-4">
+                    <label for="studentId"
+                           class="form-label fw-semibold">
+                        Select Student
+                    </label>
+
+                    <select id="studentId"
+                            name="studentId"
+                            class="form-select"
+                            required>
+
+                        <option value="">
+                            -- Select a student --
                         </option>
-                    }
-                </select>
-            </div>
 
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label for="periodStart" class="form-label">
-                        Reporting Period Start
-                    </label>
+                        @foreach (var student in Model)
+                        {
+                            <option value="@student.Id">
+                                @student.Email
+                            </option>
+                        }
+                    </select>
 
-                    <input type="date"
-                           id="periodStart"
-                           name="periodStart"
-                           class="form-control"
-                           value="2026-09-14"
-                           required />
+                    <div class="form-text">
+                        Choose the student whose attendance
+                        you want to review.
+                    </div>
                 </div>
 
-                <div class="col-md-6 mb-3">
-                    <label for="periodEnd" class="form-label">
-                        Reporting Period End
-                    </label>
+                <div class="row g-3 mb-4">
 
-                    <input type="date"
-                           id="periodEnd"
-                           name="periodEnd"
-                           class="form-control"
-                           value="2026-10-05"
-                           required />
+                    <div class="col-md-6">
+                        <label for="periodStart"
+                               class="form-label fw-semibold">
+                            Reporting Period Start
+                        </label>
+
+                        <input type="date"
+                               id="periodStart"
+                               name="periodStart"
+                               class="form-control"
+                               value="2026-09-14"
+                               required />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="periodEnd"
+                               class="form-label fw-semibold">
+                            Reporting Period End
+                        </label>
+
+                        <input type="date"
+                               id="periodEnd"
+                               name="periodEnd"
+                               class="form-control"
+                               value="2026-10-05"
+                               required />
+                    </div>
+
                 </div>
-            </div>
 
-            <button type="submit" class="btn btn-primary">
-                View Attendance Report
-            </button>
-        </form>
-    </div>
-</div>
+                <div class="d-flex flex-wrap align-items-center gap-3">
 
-<div class="alert alert-secondary mt-4">
-    <strong>Proof of Concept:</strong>
-    This page uses fictional student records and
-    development-only academic access restrictions.
+                    <button type="submit"
+                            class="btn btn-primary px-4 py-2">
+                        View Attendance Report
+                        <span aria-hidden="true">&rarr;</span>
+                    </button>
+
+                    <span class="text-muted small">
+                        Reports are generated from stored
+                        attendance records.
+                    </span>
+
+                </div>
+
+            </form>
+
+        </div>
+    </section>
+
+    <!-- PoC information -->
+    <aside class="dashboard-notice"
+           aria-label="Proof of concept information">
+
+        <div class="dashboard-notice-icon"
+             aria-hidden="true">
+            i
+        </div>
+
+        <div>
+            <h2 class="h6 mb-1">
+                Proof of Concept
+            </h2>
+
+            <p class="mb-0">
+                This demonstration uses fictional student
+                records and development-only academic
+                access restrictions.
+            </p>
+        </div>
+
+    </aside>
+
 </div>

@@ -97,7 +97,7 @@ public async Task<IActionResult> Index()
         return Challenge();
     }
 
-    // These students are used for development-only UC021 testing.
+    //these students used for development-only UC021 testing
     string[] testStudentEmails =
     {
         "student75@test.local",

@@ -22,46 +22,54 @@ namespace SADAssignment.Controllers
         }
 
         // UC004 - Display teaching sessions assigned to the Tutor.
-        [HttpGet]
-        public async Task<IActionResult> Index()
-        {
-            string? tutorId = _userManager.GetUserId(User);
 
-            if (string.IsNullOrEmpty(tutorId))
-            {
-                return Challenge();
-            }
+[HttpGet]
+public async Task<IActionResult> Index(string mode = "record")
+{
+    string? tutorId = _userManager.GetUserId(User);
 
-            var sessions = await _attendanceService
-                .GetTutorSessionsAsync(tutorId);
+    if (string.IsNullOrEmpty(tutorId))
+    {
+        return Challenge();
+    }
 
-            return View(sessions);
-        }
+    mode = mode == "correct" ? "correct" : "record";
+    ViewBag.Mode = mode;
+
+    var sessions = await _attendanceService
+        .GetTutorSessionsAsync(tutorId);
+
+    return View(sessions);
+}
+
 
         // UC004 - Display enrolled students for a selected session.
-        [HttpGet]
-        public async Task<IActionResult> RecordAttendance(int sessionId)
-        {
-            // Identify the currently logged-in Tutor.
-            string? tutorId = _userManager.GetUserId(User);
 
-            if (string.IsNullOrEmpty(tutorId))
-            {
-                return Challenge();
-            }
+[HttpGet]
+public async Task<IActionResult> RecordAttendance(
+    int sessionId,
+    string mode = "record")
+{
+    string? tutorId = _userManager.GetUserId(User);
 
-            // Retrieve the session only if assigned to this Tutor.
-            var session = await _attendanceService
-                .GetTutorAttendanceSessionAsync(tutorId, sessionId);
+    if (string.IsNullOrEmpty(tutorId))
+    {
+        return Challenge();
+    }
 
-            if (session == null)
-            {
-                // Do not expose sessions assigned to other Tutors.
-                return NotFound();
-            }
+    var session = await _attendanceService
+        .GetTutorAttendanceSessionAsync(tutorId, sessionId);
 
-            return View(session);
-        }
+    if (session == null)
+    {
+        return NotFound();
+    }
+
+    mode = mode == "correct" ? "correct" : "record";
+    ViewBag.Mode = mode;
+
+    return View(session);
+}
 
 
         // UC004 - Save a student's attendance recorded by the Tutor.
@@ -70,7 +78,8 @@ namespace SADAssignment.Controllers
         public async Task<IActionResult> RecordAttendance(
             int sessionId,
             string studentId,
-            AttendanceStatus status)
+            AttendanceStatus status,
+            string mode = "record")
         {
             // Identify the logged-in Tutor.
             string? tutorId = _userManager.GetUserId(User);
@@ -99,18 +108,19 @@ namespace SADAssignment.Controllers
 
             return RedirectToAction(
                 nameof(RecordAttendance),
-                new { sessionId });
+                new { sessionId, mode });
         }
 
     
         // UC005 - Correct an existing student's attendance.
-        [HttpPost]
+            [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CorrectAttendance(
             int sessionId,
             int attendanceRecordId,
             AttendanceStatus newStatus,
-            string reason)
+            string reason,
+            string mode = "correct")
         {
             // Identify the currently logged-in Tutor.
             string? tutorId = _userManager.GetUserId(User);
@@ -138,9 +148,9 @@ namespace SADAssignment.Controllers
             }
 
             // Return to the Tutor's attendance page.
-            return RedirectToAction(
-                nameof(RecordAttendance),
-                new { sessionId });
+    return RedirectToAction(
+    nameof(RecordAttendance),
+    new { sessionId, mode });
         }
 
 

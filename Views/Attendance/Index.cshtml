@@ -31,8 +31,10 @@
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-striped">
+<div class="card shadow-sm border-0 attendance-table-card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table attendance-table mb-0">
             <caption>Your enrolled module sessions</caption>
             <thead>
                 <tr>
@@ -61,20 +63,28 @@ else
                             @session.EndTime.ToString("HH:mm")
                         </td>
                         <td>@session.Location</td>
+                        
                         <td>
                             @if (session.HasRegistered)
                             {
-                                <span>Recorded</span>
+                                <span class="badge bg-success">
+                                    Attendance Recorded
+                                </span>
                             }
                             else if (session.IsInProgress)
                             {
-                                <span>Registration available</span>
+                                <span class="badge bg-primary">
+                                    Registration Open
+                                </span>
                             }
                             else
                             {
-                                <span>Not registered</span>
+                                <span class="badge bg-secondary">
+                                    Not Registered
+                                </span>
                             }
                         </td>
+
                         <td>
                             @if (session.IsInProgress && !session.HasRegistered)
                             {
@@ -93,14 +103,26 @@ else
                                     </button>
                                 </form>
                             }
-                            else
-                            {
-                                <span>Unavailable</span>
-                            }
+                                                
+                        else if (session.HasRegistered)
+                        {
+                            <span class="text-success fw-semibold">
+                                Already Registered
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">
+                                Registration Closed
+                            </span>
+                        }
+
                         </td>
                     </tr>
                 }
             </tbody>
-        </table>
+            </table>
+        </div>
     </div>
+</div>
 }

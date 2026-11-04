@@ -2,25 +2,64 @@
 @model SADAssignment.ViewModels.TutorAttendanceSessionViewModel
 
 @{
-    ViewData["Title"] = "Record Student Attendance";
+    string mode = ViewBag.Mode as string == "correct"
+        ? "correct"
+        : "record";
+
+    bool isCorrectionMode = mode == "correct";
+
+    ViewData["Title"] = isCorrectionMode
+        ? "Correct Attendance"
+        : "Record Student Attendance";
 }
 
-<div class="container mt-4">
+<div class="attendance-page py-4">
 
-    <a asp-controller="TutorAttendance"
-       asp-action="Index"
-       class="btn btn-outline-secondary mb-3">
-        Back to Teaching Sessions
-    </a>
+    <!-- Page heading -->
+    <div class="mb-4">
 
-    <h1>Record Student Attendance</h1>
+        <p class="text-uppercase fw-bold mb-2"
+           style="color: #6536a5; letter-spacing: 1.5px; font-size: 0.8rem;">
+            Tutor Workspace · @(isCorrectionMode ? "UC005" : "UC004")
+        </p>
 
-    <p class="text-muted">
-        View enrolled students, record their attendance
-        and correct existing attendance records
-        for the selected teaching session.
-    </p>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
 
+            <div>
+                <h1 class="display-6 fw-bold mb-2">
+                    @(isCorrectionMode ? "Correct Attendance" : "Record Student Attendance")
+                </h1>
+
+                <p class="text-muted mb-0">
+                    @if (isCorrectionMode)
+                    {
+                        <text>
+                            Correct existing attendance records for
+                            students in your assigned session.
+                            Every correction requires a reason.
+                        </text>
+                    }
+                    else
+                    {
+                        <text>
+                            Record attendance for students who have
+                            not yet been marked in this session.
+                        </text>
+                    }
+                </p>
+            </div>
+
+            <a asp-controller="TutorAttendance"
+               asp-action="Index"
+               asp-route-mode="@mode"
+               class="btn btn-outline-primary">
+                &larr; Back to Teaching Sessions
+            </a>
+
+        </div>
+    </div>
+
+    <!-- Feedback messages -->
     @if (TempData["SuccessMessage"] != null)
     {
         <div class="alert alert-success" role="status">
@@ -35,102 +74,162 @@
         </div>
     }
 
-    <section class="card mb-4">
-        <div class="card-header">
-            <h2 class="h5 mb-0">Session Details</h2>
+    <!-- Session details -->
+    <section class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+
+        <div class="p-4 p-md-5 text-white"
+             style="background: linear-gradient(110deg, #48247e, #7846b4);">
+
+            <p class="text-uppercase fw-semibold mb-2 text-white"
+               style="letter-spacing: 1.5px; font-size: 0.8rem;">
+                Session Details
+            </p>
+
+            <h2 class="h3 fw-bold text-white mb-2">
+                @Model.ModuleCode - @Model.ModuleName
+            </h2>
+
+            <p class="text-white mb-0">
+                @Model.SessionType
+            </p>
+
         </div>
 
-        <div class="card-body">
-            <dl class="row">
-                <dt class="col-sm-3">Module</dt>
-                <dd class="col-sm-9">
-                    @Model.ModuleCode - @Model.ModuleName
-                </dd>
+        <div class="card-body p-4">
+            <dl class="row mb-0 gy-3">
 
-                <dt class="col-sm-3">Session Type</dt>
-                <dd class="col-sm-9">@Model.SessionType</dd>
+                <div class="col-md-4">
+                    <dt class="text-muted small mb-1">Date</dt>
+                    <dd class="fw-semibold mb-0">
+                        @Model.StartTime.ToString("dd MMMM yyyy")
+                    </dd>
+                </div>
 
-                <dt class="col-sm-3">Date</dt>
-                <dd class="col-sm-9">
-                    @Model.StartTime.ToString("dd MMMM yyyy")
-                </dd>
+                <div class="col-md-4">
+                    <dt class="text-muted small mb-1">Time</dt>
+                    <dd class="fw-semibold mb-0">
+                        @Model.StartTime.ToString("HH:mm")
+                        -
+                        @Model.EndTime.ToString("HH:mm")
+                    </dd>
+                </div>
 
-                <dt class="col-sm-3">Time</dt>
-                <dd class="col-sm-9">
-                    @Model.StartTime.ToString("HH:mm")
-                    -
-                    @Model.EndTime.ToString("HH:mm")
-                </dd>
+                <div class="col-md-4">
+                    <dt class="text-muted small mb-1">Location</dt>
+                    <dd class="fw-semibold mb-0">
+                        @Model.Location
+                    </dd>
+                </div>
 
-                <dt class="col-sm-3">Location</dt>
-                <dd class="col-sm-9">@Model.Location</dd>
             </dl>
         </div>
     </section>
 
-    <section class="card mb-4">
-        <div class="card-header">
-            <h2 class="h5 mb-0">Enrolled Students</h2>
+    <!-- Student attendance -->
+    <section class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+
+        <div class="card-header border-0 px-4 py-3"
+             style="background-color: #f0e9fa;">
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+
+                <h2 class="h5 fw-bold mb-0"
+                    style="color: #48247e;">
+                    @(isCorrectionMode ? "Existing Attendance Records" : "Enrolled Students")
+                </h2>
+
+                <span class="badge rounded-pill"
+                      style="background-color: #48247e; color: white;">
+                    @Model.Students.Count
+                    @(Model.Students.Count == 1 ? "Student" : "Students")
+                </span>
+
+            </div>
         </div>
 
-        <div class="card-body">
-
-            @if (!Model.Students.Any())
-            {
-                <div class="alert alert-info" role="status">
+        @if (!Model.Students.Any())
+        {
+            <div class="card-body p-4">
+                <div class="alert alert-info mb-0" role="status">
                     No students are currently enrolled on this module.
                 </div>
-            }
-            else
-            {
-                <p>
-                    Total enrolled students:
-                    <strong>@Model.Students.Count</strong>
-                </p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
 
-                <div class="table-responsive">
-                    <table class="table table-striped">
-                        <caption>
-                            Enrolled students and their current
-                            attendance statuses
-                        </caption>
+                    <caption class="visually-hidden">
+                        @(isCorrectionMode
+                            ? "Student attendance records and correction controls"
+                            : "Enrolled students and attendance recording controls")
+                    </caption>
 
-                        <thead>
-                            <tr>
-                                <th scope="col">Student Name</th>
-                                <th scope="col">Email</th>
-                                <th scope="col">Attendance Status</th>
-                                <th scope="col">Record / Correct</th>
-                            </tr>
-                        </thead>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="px-4 py-3">Student</th>
+                            <th scope="col" class="py-3">Current Status</th>
+                            <th scope="col" class="py-3">
+                                @(isCorrectionMode ? "Correct Attendance" : "Record Attendance")
+                            </th>
+                        </tr>
+                    </thead>
 
-                        <tbody>
-                            @foreach (var student in Model.Students)
+                    <tbody>
+                        @foreach (var student in Model.Students)
+                        {
+                            var statusText = student.Status switch
                             {
-                                var statusText = student.Status switch
-                                {
-                                    SADAssignment.Models.AttendanceStatus.AuthorisedAbsence
-                                        => "Authorised Absence",
-                                    SADAssignment.Models.AttendanceStatus.LateArrival
-                                        => "Late Arrival",
-                                    SADAssignment.Models.AttendanceStatus.LeftEarly
-                                        => "Left Early",
-                                    SADAssignment.Models.AttendanceStatus.NotRecorded
-                                        => "Not Recorded",
-                                    _ => student.Status.ToString()
-                                };
+                                SADAssignment.Models.AttendanceStatus.AuthorisedAbsence
+                                    => "Authorised Absence",
+                                SADAssignment.Models.AttendanceStatus.LateArrival
+                                    => "Late Arrival",
+                                SADAssignment.Models.AttendanceStatus.LeftEarly
+                                    => "Left Early",
+                                SADAssignment.Models.AttendanceStatus.NotRecorded
+                                    => "Not Recorded",
+                                _ => student.Status.ToString()
+                            };
 
-                                <tr>
-                                    <td>@student.StudentName</td>
-                                    <td>@student.Email</td>
-                                    <td>@statusText</td>
+                            var statusClass = student.Status switch
+                            {
+                                SADAssignment.Models.AttendanceStatus.Present
+                                    => "bg-success",
+                                SADAssignment.Models.AttendanceStatus.Absent
+                                    => "bg-danger",
+                                SADAssignment.Models.AttendanceStatus.AuthorisedAbsence
+                                    => "bg-info text-dark",
+                                SADAssignment.Models.AttendanceStatus.LateArrival
+                                    => "bg-warning text-dark",
+                                SADAssignment.Models.AttendanceStatus.LeftEarly
+                                    => "bg-warning text-dark",
+                                _ => "bg-secondary"
+                            };
 
-                                    <td>
-                                        @if (student.HasAttendanceRecord &&
-                                             student.AttendanceRecordID.HasValue)
+                            <tr>
+                                <td class="px-4 py-3">
+                                    <strong>@student.StudentName</strong>
+
+                                    <div class="text-muted small">
+                                        @student.Email
+                                    </div>
+                                </td>
+
+                                <td class="py-3">
+                                    <span class="badge @statusClass">
+                                        @statusText
+                                    </span>
+                                </td>
+
+                                <td class="py-3">
+
+                                    @if (isCorrectionMode)
+                                    {
+                                        if (student.HasAttendanceRecord &&
+                                            student.AttendanceRecordID.HasValue)
                                         {
-                                            // UC005 - Correct existing attendance.
-
+                                            <!-- UC005: Correct existing attendance -->
                                             <form asp-controller="TutorAttendance"
                                                   asp-action="CorrectAttendance"
                                                   method="post">
@@ -145,11 +244,15 @@
                                                        name="attendanceRecordId"
                                                        value="@student.AttendanceRecordID.Value" />
 
+                                                <input type="hidden"
+                                                       name="mode"
+                                                       value="correct" />
+
                                                 <div class="d-flex flex-wrap gap-2 align-items-center">
 
                                                     <label class="visually-hidden"
                                                            for="newStatus-@student.StudentID">
-                                                        Correct attendance status for @student.StudentName
+                                                        New attendance status for @student.StudentName
                                                     </label>
 
                                                     <select id="newStatus-@student.StudentID"
@@ -162,25 +265,11 @@
                                                             Select new status
                                                         </option>
 
-                                                        <option value="Present">
-                                                            Present
-                                                        </option>
-
-                                                        <option value="Absent">
-                                                            Absent
-                                                        </option>
-
-                                                        <option value="AuthorisedAbsence">
-                                                            Authorised Absence
-                                                        </option>
-
-                                                        <option value="LateArrival">
-                                                            Late Arrival
-                                                        </option>
-
-                                                        <option value="LeftEarly">
-                                                            Left Early
-                                                        </option>
+                                                        <option value="Present">Present</option>
+                                                        <option value="Absent">Absent</option>
+                                                        <option value="AuthorisedAbsence">Authorised Absence</option>
+                                                        <option value="LateArrival">Late Arrival</option>
+                                                        <option value="LeftEarly">Left Early</option>
                                                     </select>
 
                                                     <label class="visually-hidden"
@@ -198,23 +287,32 @@
                                                            required />
 
                                                     <button type="submit"
-                                                            class="btn btn-warning btn-sm">
+                                                            class="btn btn-outline-primary btn-sm">
                                                         Save Correction
                                                     </button>
 
                                                 </div>
                                             </form>
                                         }
-                                        else if (student.HasAttendanceRecord)
+                                        else
                                         {
                                             <span class="text-muted">
-                                                Attendance already recorded
+                                                No existing attendance record to correct.
+                                            </span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        if (student.HasAttendanceRecord)
+                                        {
+                                            <span class="text-muted">
+                                                Attendance already recorded.
+                                                Use Correct Attendance to make changes.
                                             </span>
                                         }
                                         else
                                         {
-                                            // UC004 - Record new attendance.
-
+                                            <!-- UC004: Record new attendance -->
                                             <form asp-controller="TutorAttendance"
                                                   asp-action="RecordAttendance"
                                                   method="post">
@@ -228,6 +326,10 @@
                                                 <input type="hidden"
                                                        name="studentId"
                                                        value="@student.StudentID" />
+
+                                                <input type="hidden"
+                                                       name="mode"
+                                                       value="record" />
 
                                                 <div class="d-flex flex-wrap gap-2 align-items-center">
 
@@ -246,43 +348,62 @@
                                                             Select status
                                                         </option>
 
-                                                        <option value="Present">
-                                                            Present
-                                                        </option>
-
-                                                        <option value="Absent">
-                                                            Absent
-                                                        </option>
-
-                                                        <option value="AuthorisedAbsence">
-                                                            Authorised Absence
-                                                        </option>
-
-                                                        <option value="LateArrival">
-                                                            Late Arrival
-                                                        </option>
-
-                                                        <option value="LeftEarly">
-                                                            Left Early
-                                                        </option>
+                                                        <option value="Present">Present</option>
+                                                        <option value="Absent">Absent</option>
+                                                        <option value="AuthorisedAbsence">Authorised Absence</option>
+                                                        <option value="LateArrival">Late Arrival</option>
+                                                        <option value="LeftEarly">Left Early</option>
                                                     </select>
 
                                                     <button type="submit"
                                                             class="btn btn-primary btn-sm">
-                                                        Save
+                                                        Save Attendance
                                                     </button>
 
                                                 </div>
                                             </form>
                                         }
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
+                                    }
 
-        </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
     </section>
+
+    <!-- Information notice -->
+    <aside class="rounded-3 p-4"
+           style="background-color: #f5f0fc; border: 1px solid #e5d9f5;">
+
+        <h2 class="h6 fw-bold mb-2" style="color: #48247e;">
+            @(isCorrectionMode
+                ? "Attendance Corrections and Audit Trail"
+                : "Recording Attendance")
+        </h2>
+
+        <p class="mb-0">
+            @if (isCorrectionMode)
+            {
+                <text>
+                    Select a new attendance status and provide a reason.
+                    Each correction is recorded in the audit trail,
+                    including the previous status, new status,
+                    date, time and responsible tutor.
+                </text>
+            }
+            else
+            {
+                <text>
+                    Record attendance for students in your assigned
+                    teaching session. If a record already exists,
+                    use the Correct Attendance workflow to update it.
+                </text>
+            }
+        </p>
+
+    </aside>
+
 </div>

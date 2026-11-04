@@ -20,15 +20,27 @@
           asp-append-version="true" />
 </head>
 
-<body>
-    <header>
-        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm mb-4">
+<body class="app-body">
+
+    <a class="skip-link" href="#main-content">
+        Skip to main content
+    </a>
+
+    <header class="app-header">
+        <nav class="navbar navbar-expand-lg app-navbar"
+             aria-label="Main navigation">
+
             <div class="container">
 
-                <a class="navbar-brand fw-semibold"
+                <a class="navbar-brand app-brand"
                    asp-controller="Home"
                    asp-action="Index">
-                    Attendance Monitoring System
+
+                    <span class="brand-icon" aria-hidden="true">A</span>
+
+                    <span class="brand-text">
+                        Attendance<span class="brand-accent">Hub</span>
+                    </span>
                 </a>
 
                 <button class="navbar-toggler"
@@ -44,7 +56,7 @@
                 <div class="collapse navbar-collapse"
                      id="mainNavigation">
 
-                    <ul class="navbar-nav me-auto">
+                    <ul class="navbar-nav me-auto app-nav-links">
 
                         <li class="nav-item">
                             <a class="nav-link"
@@ -94,24 +106,25 @@
 
                     </ul>
 
-                    <ul class="navbar-nav ms-auto align-items-lg-center">
+                    <ul class="navbar-nav ms-auto align-items-lg-center app-user-nav">
 
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <span class="nav-link text-muted">
+                                <span class="nav-link app-user-email">
                                     @User.Identity.Name
                                 </span>
                             </li>
 
-                            <li class="nav-item ms-lg-2">
+                            <li class="nav-item ms-lg-3">
                                 <form asp-controller="Account"
                                       asp-action="Logout"
                                       method="post">
+
                                     @Html.AntiForgeryToken()
 
                                     <button type="submit"
-                                            class="btn btn-outline-danger btn-sm">
+                                            class="btn btn-outline-primary btn-sm app-signout">
                                         Sign Out
                                     </button>
                                 </form>
@@ -134,15 +147,20 @@
         </nav>
     </header>
 
-    <div class="container">
-        <main role="main" class="pb-4">
-            @RenderBody()
-        </main>
+    <div class="app-content">
+        <div class="container">
+            <main id="main-content" role="main" class="app-main">
+                @RenderBody()
+            </main>
+        </div>
     </div>
 
-    <footer class="border-top footer text-muted">
+    <footer class="app-footer">
         <div class="container">
-            &copy; 2026 - Attendance Monitoring System
+            <span>&copy; 2026 AttendanceHub</span>
+            <span class="footer-description">
+                University Attendance Monitoring System
+            </span>
         </div>
     </footer>
 
@@ -151,5 +169,6 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
+
 </body>
 </html>

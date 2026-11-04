@@ -5,106 +5,313 @@
     ViewData["Title"] = "Individual Student Attendance Report";
 }
 
-<h2>Individual Student Attendance Report</h2>
+<div class="reporting-page py-4">
 
-<hr />
+    <!-- Page heading -->
+    <div class="mb-4">
+        <span class="section-eyebrow">
+            ACADEMIC STAFF WORKSPACE
+        </span>
 
-<h4>Student Information</h4>
+        <h1 class="display-6 fw-bold mb-2">
+            Individual Student Attendance Report
+        </h1>
 
-<table class="table table-bordered">
-    <tbody>
-        <tr>
-            <th>Student Name</th>
-            <td>@Model.StudentName</td>
-        </tr>
-        <tr>
-            <th>Student ID</th>
-            <td>@Model.StudentID</td>
-        </tr>
-        <tr>
-            <th>Module</th>
-            <td>@Model.ModuleName</td>
-        </tr>
-        <tr>
-            <th>Reporting Period</th>
-            <td>
+        <p class="text-muted mb-0">
+            Review student attendance performance, compliance
+            and escalation information.
+        </p>
+    </div>
+
+    <!-- Purple report banner -->
+    <section class="dashboard-hero mb-4"
+             aria-labelledby="report-banner-title">
+
+        <div class="dashboard-hero-content">
+            <span class="dashboard-eyebrow">
+                ATTENDANCEHUB REPORTING
+            </span>
+
+            <h2 id="report-banner-title" class="h3 text-white">
+                @Model.StudentName
+            </h2>
+
+            <p class="mb-2">
+                @Model.ModuleName
+            </p>
+
+            <p class="mb-0">
+                Reporting period:
                 @Model.PeriodStart.ToString("dd/MM/yyyy")
-                -
+                –
                 @Model.PeriodEnd.ToString("dd/MM/yyyy")
-            </td>
-        </tr>
-    </tbody>
-</table>
+            </p>
+        </div>
 
-<h4>Attendance Summary</h4>
+        <div class="dashboard-hero-decoration" aria-hidden="true">
+            <span class="hero-circle hero-circle-one"></span>
+            <span class="hero-circle hero-circle-two"></span>
+        </div>
+    </section>
 
-<table class="table table-bordered">
-    <tbody>
-        <tr>
-            <th>Total Sessions</th>
-            <td>@Model.TotalSessions</td>
-        </tr>
-        <tr>
-            <th>Attended Sessions</th>
-            <td>@Model.AttendedSessions</td>
-        </tr>
-        <tr>
-            <th>Absent Sessions</th>
-            <td>@Model.AbsentSessions</td>
-        </tr>
-        <tr>
-            <th>Authorised Absences</th>
-            <td>@Model.AuthorisedAbsences</td>
-        </tr>
-        <tr>
-    <th>Late Arrivals</th>
-    <td>@Model.LateArrivals</td>
-</tr>
+    <!-- Attendance summary cards -->
+    <section aria-labelledby="attendance-summary-title"
+             class="mb-4">
 
-<tr>
-    <th>Early Departures</th>
-    <td>@Model.EarlyDepartures</td>
-</tr>
-        <tr>
-            <th>Attendance Percentage</th>
-            <td>@Model.AttendancePercentage.ToString("0.0")%</td>
-        </tr>
-    </tbody>
-</table>
+        <h2 id="attendance-summary-title"
+            class="h4 fw-bold mb-3">
+            Attendance Overview
+        </h2>
 
-<h4>Attendance Status</h4>
+        <div class="row g-3">
 
-<table class="table table-bordered">
-    <tbody>
-        <tr>
-            <th>Compliance Status</th>
-            <td>
-                @if (Model.IsCompliant)
-                {
-                    <span class="text-success">Compliant</span>
-                }
-                else
-                {
-                    <span class="text-danger">Non-Compliant</span>
-                }
-            </td>
-        </tr>
-        <tr>
-            <th>Escalation Status</th>
-            <td>
-                @if (Model.IsEscalated)
-                {
-                    <span class="text-danger">Escalation Required</span>
-                }
-                else
-                {
-                    <span class="text-success">No Escalation Required</span>
-                }
-            </td>
-        </tr>
-        <tr>
-    <th>Consecutive Weeks Without Engagement</th>
-    <td>@Model.ConsecutiveWeeksWithoutEngagement</td>
-</tr>
-    </tbody>
-</table>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4">
+                        <p class="text-muted fw-semibold mb-2">
+                            Total Sessions
+                        </p>
+
+                        <div class="display-6 fw-bold"
+                             style="color: #48247e;">
+                            @Model.TotalSessions
+                        </div>
+
+                        <p class="text-muted small mb-0">
+                            Sessions in the reporting period
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4">
+                        <p class="text-muted fw-semibold mb-2">
+                            Attended Sessions
+                        </p>
+
+                        <div class="display-6 fw-bold"
+                             style="color: #48247e;">
+                            @Model.AttendedSessions
+                        </div>
+
+                        <p class="text-muted small mb-0">
+                            Sessions recorded as attended
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4">
+                        <p class="text-muted fw-semibold mb-2">
+                            Attendance Percentage
+                        </p>
+
+                        <div class="display-6 fw-bold"
+                             style="color: #48247e;">
+                            @Model.AttendancePercentage.ToString("0.0")%
+                        </div>
+
+                        <p class="text-muted small mb-0">
+                            Calculated attendance rate
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Student information -->
+    <section class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4"
+             aria-labelledby="student-info-title">
+
+        <div class="card-header border-0 px-4 py-3"
+             style="background-color: #f0e9fa;">
+
+            <h2 id="student-info-title"
+                class="h5 fw-bold mb-0"
+                style="color: #48247e;">
+                Student Information
+            </h2>
+        </div>
+
+        <div class="card-body p-4">
+            <dl class="row mb-0">
+                <dt class="col-sm-4 mb-2">Student Name</dt>
+                <dd class="col-sm-8 mb-2">@Model.StudentName</dd>
+
+                <dt class="col-sm-4 mb-2">Student ID</dt>
+                <dd class="col-sm-8 mb-2">@Model.StudentID</dd>
+
+                <dt class="col-sm-4 mb-2">Module</dt>
+                <dd class="col-sm-8 mb-2">@Model.ModuleName</dd>
+
+                <dt class="col-sm-4 mb-2">Reporting Period</dt>
+                <dd class="col-sm-8 mb-0">
+                    @Model.PeriodStart.ToString("dd/MM/yyyy")
+                    –
+                    @Model.PeriodEnd.ToString("dd/MM/yyyy")
+                </dd>
+            </dl>
+        </div>
+    </section>
+
+    <!-- Detailed attendance breakdown -->
+    <section class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4"
+             aria-labelledby="breakdown-title">
+
+        <div class="card-header border-0 px-4 py-3"
+             style="background-color: #f0e9fa;">
+
+            <h2 id="breakdown-title"
+                class="h5 fw-bold mb-0"
+                style="color: #48247e;">
+                Attendance Breakdown
+            </h2>
+        </div>
+
+        <div class="card-body p-4">
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">
+                        Detailed attendance totals for the selected student
+                    </caption>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Attendance Category</th>
+                            <th scope="col" class="text-end">Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <th scope="row">Total Sessions</th>
+                            <td class="text-end">@Model.TotalSessions</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Attended Sessions</th>
+                            <td class="text-end">@Model.AttendedSessions</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Absent Sessions</th>
+                            <td class="text-end">@Model.AbsentSessions</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Authorised Absences</th>
+                            <td class="text-end">@Model.AuthorisedAbsences</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Late Arrivals</th>
+                            <td class="text-end">@Model.LateArrivals</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Early Departures</th>
+                            <td class="text-end">@Model.EarlyDepartures</td>
+                        </tr>
+
+                        <tr class="fw-bold">
+                            <th scope="row">Attendance Percentage</th>
+                            <td class="text-end">
+                                @Model.AttendancePercentage.ToString("0.0")%
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Compliance and escalation -->
+    <section class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4"
+             aria-labelledby="status-title">
+
+        <div class="card-header border-0 px-4 py-3"
+             style="background-color: #f0e9fa;">
+
+            <h2 id="status-title"
+                class="h5 fw-bold mb-0"
+                style="color: #48247e;">
+                Compliance &amp; Escalation
+            </h2>
+        </div>
+
+        <div class="card-body p-4">
+
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <p class="fw-semibold mb-2">
+                        Compliance Status
+                    </p>
+
+                    @if (Model.IsCompliant)
+                    {
+                        <span class="badge bg-success fs-6 px-3 py-2">
+                            Compliant
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger fs-6 px-3 py-2">
+                            Non-Compliant
+                        </span>
+                    }
+                </div>
+
+                <div class="col-md-6">
+                    <p class="fw-semibold mb-2">
+                        Escalation Status
+                    </p>
+
+                    @if (Model.IsEscalated)
+                    {
+                        <span class="badge bg-danger fs-6 px-3 py-2">
+                            Escalation Required
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success fs-6 px-3 py-2">
+                            No Escalation Required
+                        </span>
+                    }
+                </div>
+
+            </div>
+
+            <hr class="my-4" />
+
+            <p class="fw-semibold mb-1">
+                Consecutive Weeks Without Engagement
+            </p>
+
+            <p class="h4 fw-bold mb-0"
+               style="color: #48247e;">
+                @Model.ConsecutiveWeeksWithoutEngagement
+            </p>
+
+        </div>
+    </section>
+
+    <!-- Return navigation -->
+    <div class="mb-4">
+        <a asp-controller="Reporting"
+           asp-action="Index"
+           class="btn btn-outline-primary px-4">
+            &larr; Back to Attendance Reports
+        </a>
+    </div>
+
+</div>

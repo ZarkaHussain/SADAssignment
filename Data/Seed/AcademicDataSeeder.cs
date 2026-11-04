@@ -143,6 +143,38 @@ namespace SADAssignment.Data.Seed
 
             await context.SaveChangesAsync();
 
+
+            // Development-only session for demonstrating UC002.
+            // This is separate from the existing registered test session.
+            var demoSession = await context.Sessions
+                .FirstOrDefaultAsync(s =>
+                    s.OccurrenceID == occurrence.OccurrenceID &&
+                    s.SessionType == "UC002 Demo Session");
+
+            if (demoSession == null)
+            {
+                demoSession = new Session
+                {
+                    OccurrenceID = occurrence.OccurrenceID,
+                    SessionType = "UC002 Demo Session",
+                    Location = "Demo Teaching Room",
+                    StartTime = DateTime.Now.AddMinutes(-10),
+                    EndTime = DateTime.Now.AddHours(1)
+                };
+
+                context.Sessions.Add(demoSession);
+            }
+            else
+            {
+                // Keep the demo session available after restarting.
+                demoSession.StartTime = DateTime.Now.AddMinutes(-10);
+                demoSession.EndTime = DateTime.Now.AddHours(1);
+            }
+
+            await context.SaveChangesAsync();
+
+
+
             // Find the original development student and tutor.
             var student = await userManager.FindByEmailAsync(
                 "student@test.local");

@@ -1,61 +1,99 @@
 
 @{
-    ViewData["Title"] = "Login";
+    ViewData["Title"] = "Sign In";
     var returnUrl = ViewData["ReturnUrl"] as string;
 }
 
-<div class="row justify-content-center mt-5">
-    <div class="col-md-6 col-lg-5">
+<div class="login-page">
 
-        <h1 class="mb-3">Login</h1>
+    <div class="login-container">
 
-        <p>Sign in to access the Attendance Monitoring System.</p>
-
-        <form asp-controller="Account"
-              asp-action="Login"
-              method="post">
-
-            @Html.AntiForgeryToken()
-
-            <input type="hidden"
-                   name="returnUrl"
-                   value="@returnUrl" />
-
-            <div asp-validation-summary="All"
-                 class="text-danger"
-                 role="alert"></div>
-
-            <div class="mb-3">
-                <label for="email" class="form-label">
-                    Email address
-                </label>
-
-                <input type="email"
-                       id="email"
-                       name="email"
-                       class="form-control"
-                       autocomplete="username"
-                       required />
+        <div class="login-header">
+            <div class="login-logo" aria-hidden="true">
+                A
             </div>
 
-            <div class="mb-3">
-                <label for="password" class="form-label">
-                    Password
-                </label>
+            <span class="login-brand">
+                AttendanceHub
+            </span>
 
-                <input type="password"
-                       id="password"
-                       name="password"
-                       class="form-control"
-                       autocomplete="current-password"
-                       required />
+            <h1>Welcome back</h1>
+
+            <p>
+                Sign in to access your university
+                attendance dashboard.
+            </p>
+        </div>
+
+        <div class="card login-card">
+            <div class="card-body">
+
+                <div class="login-card-heading">
+                    <h2>Sign in to your account</h2>
+
+                    <p>
+                        Enter your account details below
+                        to continue.
+                    </p>
+                </div>
+
+                <form asp-controller="Account"
+                      asp-action="Login"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="returnUrl"
+                           value="@returnUrl" />
+
+                    <div asp-validation-summary="All"
+                         class="text-danger mb-3"
+                         role="alert"></div>
+
+                    <div class="mb-4">
+                        <label for="email" class="form-label">
+                            Email address
+                        </label>
+
+                        <input type="email"
+                               id="email"
+                               name="email"
+                               class="form-control"
+                               placeholder="Enter your email address"
+                               autocomplete="username"
+                               required />
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="password" class="form-label">
+                            Password
+                        </label>
+
+                        <input type="password"
+                               id="password"
+                               name="password"
+                               class="form-control"
+                               placeholder="Enter your password"
+                               autocomplete="current-password"
+                               required />
+                    </div>
+
+                    <button type="submit"
+                            class="btn btn-primary w-100 login-submit">
+                        Sign In
+                        <span aria-hidden="true">&rarr;</span>
+                    </button>
+
+                </form>
+
             </div>
+        </div>
 
-            <button type="submit"
-                    class="btn btn-primary w-100">
-                Sign In
-            </button>
-        </form>
+        <p class="login-help">
+            Access is restricted to authorised users.
+        </p>
 
     </div>
+
 </div>

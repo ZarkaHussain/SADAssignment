@@ -5,21 +5,30 @@
     ViewData["Title"] = "My Module Attendance";
 }
 
-<div class="container mt-4">
-    <h1>My Module Attendance</h1>
+<div class="module-attendance-page">
 
-    <p class="text-muted">
-        View your attendance summary and session history
-        for each enrolled module.
-    </p>
+    <!-- Page heading -->
+    <div class="module-page-header">
+        <div>
+            <span class="section-eyebrow">STUDENT WORKSPACE</span>
 
-    <a asp-controller="Attendance"
-       asp-action="Index"
-       class="btn btn-outline-secondary mb-4">
-        Back to My Sessions
-    </a>
+            <h1>My Module Attendance</h1>
 
-    @if (!Model.Any())
+            <p>
+                Track your attendance percentages and
+                review your session history for each module.
+            </p>
+        </div>
+
+        <a asp-controller="Attendance"
+           asp-action="Index"
+           class="btn btn-outline-primary">
+            <span aria-hidden="true">&larr;</span>
+            Back to My Sessions
+        </a>
+    </div>
+
+    @if (Model == null || !Model.Any())
     {
         <div class="alert alert-info" role="status">
             No module attendance information is available.
@@ -29,89 +38,187 @@
     {
         @foreach (var module in Model)
         {
-            <section class="card mb-4">
-                <div class="card-header">
-                    <h2 class="h5 mb-0">
-                        @module.ModuleCode - @module.ModuleName
-                    </h2>
+            var eligibleSessions =
+                module.TotalSessions - module.AuthorisedAbsences;
+
+            var hasPercentage = eligibleSessions > 0;
+
+            var percentage = hasPercentage
+                ? Math.Clamp(module.AttendancePercentage, 0, 100)
+                : 0;
+
+            <section class="card module-summary-card">
+
+                <!-- Module heading -->
+                <div class="module-summary-header">
+                    <div>
+                        <span class="module-code-label">
+                            @module.ModuleCode
+                        </span>
+
+                        <h2>@module.ModuleName</h2>
+                    </div>
+
+                    <span class="module-header-label">
+                        Attendance overview
+                    </span>
                 </div>
 
                 <div class="card-body">
-                    <h3 class="h6">Attendance Summary</h3>
 
-                    <p>
-                        <strong>Completed sessions:</strong>
-                        @module.TotalSessions
-                    </p>
+                    <!-- Attendance percentage -->
+                    <div class="attendance-overview">
 
-                    <p>
-                        <strong>Sessions attended:</strong>
-                        @module.AttendedSessions
-                    </p>
+                        <div class="attendance-percentage-block">
+                            <span class="summary-eyebrow">
+                                OVERALL ATTENDANCE
+                            </span>
 
-                    <p>
-                        <strong>Absent:</strong>
-                        @module.AbsentSessions
-                    </p>
+                            @if (hasPercentage)
+                            {
+                                <div class="attendance-percentage">
+                                    @module.AttendancePercentage.ToString("0.0")%
+                                </div>
 
-                    <p>
-                        <strong>Authorised absences:</strong>
-                        @module.AuthorisedAbsences
-                    </p>
+                                <p>
+                                    Based on @eligibleSessions eligible
+                                    completed
+                                    @(eligibleSessions == 1 ? "session" : "sessions").
+                                </p>
+                            }
+                            else
+                            {
+                                <div class="attendance-unavailable">
+                                    Not yet available
+                                </div>
 
-                    <p>
-                        <strong>Not recorded:</strong>
-                        @module.NotRecordedSessions
-                    </p>
+                                <p>
+                                    There are no eligible completed
+                                    sessions to calculate attendance.
+                                </p>
+                            }
+                        </div>
 
-                    @{
-                        // Completed sessions count towards attendance,
-                        // except authorised absences.
-                        var eligibleSessions = module.TotalSessions
-                            - module.AuthorisedAbsences;
+                        <div class="attendance-progress-block">
+                            <div class="progress-labels">
+                                <span>Attendance progress</span>
+
+                                @if (hasPercentage)
+                                {
+                                    <strong>
+                                        @module.AttendancePercentage.ToString("0.0")%
+                                    </strong>
+                                }
+                                else
+                                {
+                                    <strong>N/A</strong>
+                                }
+                            </div>
+
+                            <div class="progress attendance-progress"
+                                 role="progressbar"
+                                 aria-label="Attendance percentage for @module.ModuleCode"
+                                 aria-valuenow="@percentage.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+
+                                <div class="progress-bar"
+                                     style="width: @(percentage.ToString(System.Globalization.CultureInfo.InvariantCulture))%">
+                                </div>
+                            </div>
+
+                            <p class="attendance-progress-note">
+                                Authorised absences are excluded
+                                from eligible completed sessions.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <!-- Summary cards -->
+                    <h3 class="h5 module-section-title">
+                        Attendance Summary
+                    </h3>
+
+                    <div class="row g-3 attendance-stats">
+
+                        <div class="col-6 col-lg">
+                            <div class="attendance-stat-card">
+                                <span>Completed</span>
+                                <strong>@module.TotalSessions</strong>
+                            </div>
+                        </div>
+
+                        <div class="col-6 col-lg">
+                            <div class="attendance-stat-card">
+                                <span>Attended</span>
+                                <strong>@module.AttendedSessions</strong>
+                            </div>
+                        </div>
+
+                        <div class="col-6 col-lg">
+                            <div class="attendance-stat-card">
+                                <span>Absent</span>
+                                <strong>@module.AbsentSessions</strong>
+                            </div>
+                        </div>
+
+                        <div class="col-6 col-lg">
+                            <div class="attendance-stat-card">
+                                <span>Authorised Absences</span>
+                                <strong>@module.AuthorisedAbsences</strong>
+                            </div>
+                        </div>
+
+                        <div class="col-6 col-lg">
+                            <div class="attendance-stat-card">
+                                <span>Not Recorded</span>
+                                <strong>@module.NotRecordedSessions</strong>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    @if (module.NotRecordedSessions > 0)
+                    {
+                        <div class="attendance-info-note"
+                             role="note">
+
+                            <span class="attendance-info-icon"
+                                  aria-hidden="true">i</span>
+
+                            <p class="mb-0">
+                                @module.NotRecordedSessions completed
+                                @(module.NotRecordedSessions == 1
+                                    ? "session has"
+                                    : "sessions have")
+                                no attendance record.
+
+                                These sessions currently count as
+                                non-attendance when calculating
+                                your attendance percentage.
+                            </p>
+
+                        </div>
                     }
 
+                    <!-- Session history -->
+                    <div class="module-history-heading">
+                        <div>
+                            <h3 class="h5">
+                                Session History
+                            </h3>
 
-<p>
-    <strong>Attendance percentage:</strong>
-
-    @if (eligibleSessions > 0)
-    {
-        <span>
-            @module.AttendancePercentage.ToString("0.0")%
-        </span>
-
-        <span class="text-muted">
-            (based on @eligibleSessions eligible
-            completed
-            @(eligibleSessions == 1 ? "session" : "sessions"))
-        </span>
-    }
-    else
-    {
-        <span>Not yet available</span>
-    }
-</p>
-
-@if (module.NotRecordedSessions > 0)
-{
-    <p class="text-muted">
-        @module.NotRecordedSessions completed
-        @(module.NotRecordedSessions == 1
-            ? "session has"
-            : "sessions have")
-        no attendance record.
-
-        These sessions currently count as
-        non-attendance when calculating the
-        attendance percentage.
-    </p>
-}
-
-                    <h3 class="h6 mt-4">Session History</h3>
+                            <p>
+                                Your attendance status for each
+                                scheduled session.
+                            </p>
+                        </div>
+                    </div>
 
                     <div class="table-responsive">
-                        <table class="table table-striped">
+                        <table class="table attendance-table mb-0">
+
                             <caption>
                                 Attendance history for @module.ModuleCode
                             </caption>
@@ -129,7 +236,9 @@
                                 @foreach (var session in module.AttendanceHistory)
                                 {
                                     <tr>
-                                        <td>@session.SessionType</td>
+                                        <td>
+                                            @session.SessionType
+                                        </td>
 
                                         <td>
                                             @session.StartTime.ToString("dd MMM yyyy")
@@ -145,33 +254,47 @@
                                             @switch (session.Status)
                                             {
                                                 case SADAssignment.Models.AttendanceStatus.Present:
-                                                    <span>Present</span>
+                                                    <span class="badge bg-success">
+                                                        Present
+                                                    </span>
                                                     break;
 
                                                 case SADAssignment.Models.AttendanceStatus.Absent:
-                                                    <span>Absent</span>
+                                                    <span class="badge bg-danger">
+                                                        Absent
+                                                    </span>
                                                     break;
 
                                                 case SADAssignment.Models.AttendanceStatus.AuthorisedAbsence:
-                                                    <span>Authorised Absence</span>
+                                                    <span class="badge bg-info text-dark">
+                                                        Authorised Absence
+                                                    </span>
                                                     break;
 
                                                 case SADAssignment.Models.AttendanceStatus.LateArrival:
-                                                    <span>Late Arrival</span>
+                                                    <span class="badge bg-warning text-dark">
+                                                        Late Arrival
+                                                    </span>
                                                     break;
 
                                                 case SADAssignment.Models.AttendanceStatus.LeftEarly:
-                                                    <span>Left Early</span>
+                                                    <span class="badge bg-warning text-dark">
+                                                        Left Early
+                                                    </span>
                                                     break;
 
                                                 case SADAssignment.Models.AttendanceStatus.NotRecorded:
                                                     if (session.EndTime > DateTime.Now)
                                                     {
-                                                        <span>Not yet completed</span>
+                                                        <span class="badge bg-secondary">
+                                                            Not Yet Completed
+                                                        </span>
                                                     }
                                                     else
                                                     {
-                                                        <span>Not Recorded</span>
+                                                        <span class="badge bg-secondary">
+                                                            Not Recorded
+                                                        </span>
                                                     }
                                                     break;
                                             }
@@ -179,10 +302,13 @@
                                     </tr>
                                 }
                             </tbody>
+
                         </table>
                     </div>
+
                 </div>
             </section>
         }
     }
+
 </div>
