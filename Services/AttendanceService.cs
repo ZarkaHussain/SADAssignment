@@ -142,6 +142,11 @@ namespace SADAssignment.Services
 
                     var status = record?.Status ?? AttendanceStatus.NotRecorded;
 
+                    // Completed sessions must display Absent rather than Not Recorded.
+                    if (session.EndTime <= now && status == AttendanceStatus.NotRecorded)
+                    {
+                        status = AttendanceStatus.Absent;
+                    }
                     summary.AttendanceHistory.Add(new AttendanceHistoryViewModel
                     {
                         SessionID = session.SessionID,

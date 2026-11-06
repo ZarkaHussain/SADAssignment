@@ -212,7 +212,7 @@ namespace SADAssignment.Tests
 
         // UC003 - Missing records count as non-attendance.
         [Fact]
-        public async Task GetStudentModuleAttendanceAsync_CountsMissingRecordsAsNotRecorded()
+        public async Task GetStudentModuleAttendanceAsync_TreatsMissingCompletedRecordsAsAbsent()
         {
             // Arrange - 2 completed sessions, only one attended.
             var module = new Module
@@ -243,10 +243,17 @@ namespace SADAssignment.Tests
             // Assert
             var summary = Assert.Single(result);
 
-            Assert.Equal(2, summary.TotalSessions);
-            Assert.Equal(1, summary.AttendedSessions);
-            Assert.Equal(1, summary.NotRecordedSessions);
-            Assert.Equal(50.0, summary.AttendancePercentage);
+           Assert.Equal(2, summary.TotalSessions);
+Assert.Equal(1, summary.AttendedSessions);
+Assert.Equal(1, summary.AbsentSessions);
+Assert.Equal(0, summary.NotRecordedSessions);
+Assert.Equal(50.0, summary.AttendancePercentage);
+
+// The completed session without a record is displayed as Absent.
+Assert.Contains(
+    summary.AttendanceHistory,
+    h => h.SessionID == 2 &&
+         h.Status == AttendanceStatus.Absent);
         }
 
         // UC003 - Attendance history contains correct session statuses.
