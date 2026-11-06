@@ -50,7 +50,12 @@ namespace SADAssignment.Repositories.Interfaces
             AttendanceCorrection correction);
 
         // UC021 - Retrieve student details for reporting.
+        // UC021 - Retrieve student details for reporting.
         Task<ApplicationUser?> GetStudentByIdAsync(
             string studentId);
-    }
+
+        // UC021 - Retrieve module occurrences assigned to a Module Leader.
+        Task<List<int>> GetModuleLeaderOccurrenceIdsAsync(
+            string moduleLeaderId);
+            }
 }

@@ -103,6 +103,17 @@ namespace SADAssignment.Repositories
                 .FirstOrDefaultAsync(u => u.Id == studentId);
         }
 
+        // UC021 - Retrieve module occurrences assigned to a Module Leader.
+        public async Task<List<int>> GetModuleLeaderOccurrenceIdsAsync(
+            string moduleLeaderId)
+        {
+            return await _context.TeachingAssignments
+                .AsNoTracking()
+                .Where(a => a.TutorID == moduleLeaderId)
+                .Select(a => a.OccurrenceID)
+                .ToListAsync();
+        }
+
 
         // UC004 - Retrieve sessions for modules assigned to the Tutor.
         public async Task<List<Session>> GetTutorSessionsAsync(

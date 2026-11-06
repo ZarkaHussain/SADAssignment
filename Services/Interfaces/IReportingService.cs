@@ -5,14 +5,22 @@ namespace SADAssignment.Services.Interfaces
 {
     public interface IReportingService
     {
-        // UC021 - Generate an individual student attendance report.
+        // UC021 - Generate an overall individual student attendance report.
         Task<IndividualStudentAttendanceReportViewModel?>
             GenerateIndividualReportAsync(
                 string studentId,
                 DateTime periodStart,
                 DateTime periodEnd);
 
-        // Calculate the student's attendance percentage.
+        // UC021 - Generate a report restricted to one module occurrence.
+        Task<IndividualStudentAttendanceReportViewModel?>
+            GenerateModuleReportAsync(
+                string studentId,
+                int occurrenceId,
+                DateTime periodStart,
+                DateTime periodEnd);
+
+        // Calculate the student's overall attendance percentage.
         Task<decimal> CalculateAttendancePercentageAsync(
             string studentId,
             DateTime periodStart,

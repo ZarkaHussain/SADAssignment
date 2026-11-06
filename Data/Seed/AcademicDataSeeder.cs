@@ -168,6 +168,19 @@ namespace SADAssignment.Data.Seed
 
             await context.SaveChangesAsync();
 
+            // Development-only Module Leader assignments.
+            // Reuses TeachingAssignments without changing the database schema.
+            // Reporting authorisation must separately check ModuleLeader roles.
+            var moduleLeaderAssignments = new[]
+            {
+                ("COMP301", "moduleleader@test.local"),
+                ("COMP302", "moduleleader01@test.local"),
+                ("COMP303", "moduleleader02@test.local"),
+                ("COMP304", "moduleleader03@test.local"),
+                ("COMP305", "moduleleader04@test.local"),
+                ("COMP306", "moduleleader05@test.local")
+            };
+
             // Find or create the original COMP301 module.
             var module = await context.Modules
                 .FirstOrDefaultAsync(m => m.ModuleCode == "COMP301");
@@ -184,7 +197,7 @@ namespace SADAssignment.Data.Seed
                 await context.SaveChangesAsync();
             }
 
-            // Find or create the original module occurrence.
+            // Find or create the original COMP301 module occurrence.
             var occurrence = await context.ModuleOccurrences
                 .FirstOrDefaultAsync(o =>
                     o.ModuleID == module.ModuleID &&
@@ -203,6 +216,44 @@ namespace SADAssignment.Data.Seed
                 context.ModuleOccurrences.Add(occurrence);
                 await context.SaveChangesAsync();
             }
+
+            foreach (var (moduleCode, leaderEmail) in moduleLeaderAssignments)
+            {
+                var leader = await userManager.FindByEmailAsync(leaderEmail)
+                    ?? throw new InvalidOperationException(
+                        $"Module Leader not found: {leaderEmail}");
+
+                if (!await userManager.IsInRoleAsync(leader, "ModuleLeader"))
+                {
+                    throw new InvalidOperationException(
+                        $"User {leaderEmail} does not have the ModuleLeader role.");
+                }
+
+                var leaderOccurrence = await context.ModuleOccurrences
+                    .Include(o => o.Module)
+                    .FirstAsync(o =>
+                        o.Module.ModuleCode == moduleCode &&
+                        o.AcademicYear == "2026/27" &&
+                        o.Semester == 1);
+
+                bool leaderAssignmentExists = await context.TeachingAssignments
+                    .AnyAsync(a =>
+                        a.TutorID == leader.Id &&
+                        a.OccurrenceID == leaderOccurrence.OccurrenceID);
+
+                if (!leaderAssignmentExists)
+                {
+                    context.TeachingAssignments.Add(new TeachingAssignment
+                    {
+                        TutorID = leader.Id,
+                        OccurrenceID = leaderOccurrence.OccurrenceID
+                    });
+                }
+            }
+
+            await context.SaveChangesAsync();
+
+
 
             // Create original example sessions if none exist.
             if (!await context.Sessions
@@ -516,6 +567,117 @@ namespace SADAssignment.Data.Seed
             }
 
             await context.SaveChangesAsync();
+            
+
+            // Development-only historical attendance for COMP302–COMP306.
+            // Reuse existing modules, tutors and student enrolments.
+            // Check for existing sessions and records to avoid duplicates.
+
+            var historicalDates = new[]
+            {
+                new DateTime(2026, 10, 5, 10, 0, 0),
+                new DateTime(2026, 10, 12, 10, 0, 0),
+                new DateTime(2026, 10, 19, 10, 0, 0),
+                new DateTime(2026, 10, 26, 10, 0, 0)
+            };
+
+            foreach (var (moduleCode, tutorEmail, studentEmails) in demoAssignments)
+            {
+                var historicalOccurrence = await context.ModuleOccurrences
+                    .Include(o => o.Module)
+                    .FirstAsync(o =>
+                        o.Module.ModuleCode == moduleCode &&
+                        o.AcademicYear == "2026/27" &&
+                        o.Semester == 1);
+
+                var historicalTutor = await userManager.FindByEmailAsync(tutorEmail)
+                    ?? throw new InvalidOperationException(
+                        $"Historical attendance tutor not found: {tutorEmail}");
+
+                // Create four completed sessions for each module.
+                foreach (var sessionStart in historicalDates)
+                {
+                    bool sessionExists = await context.Sessions
+                        .AnyAsync(s =>
+                            s.OccurrenceID == historicalOccurrence.OccurrenceID &&
+                            s.SessionType == "Demo Historical Lecture" &&
+                            s.StartTime == sessionStart);
+
+                    if (!sessionExists)
+                    {
+                        context.Sessions.Add(new Session
+                        {
+                            OccurrenceID = historicalOccurrence.OccurrenceID,
+                            SessionType = "Demo Historical Lecture",
+                            StartTime = sessionStart,
+                            EndTime = sessionStart.AddHours(1),
+                            Location = "Demo Teaching Room"
+                        });
+                    }
+                }
+
+                await context.SaveChangesAsync();
+
+                var historicalSessions = await context.Sessions
+                    .Where(s =>
+                        s.OccurrenceID == historicalOccurrence.OccurrenceID &&
+                        s.SessionType == "Demo Historical Lecture")
+                    .OrderBy(s => s.StartTime)
+                    .ToListAsync();
+
+                // Give each enrolled student a varied attendance history.
+                for (int studentIndex = 0;
+                     studentIndex < studentEmails.Length;
+                     studentIndex++)
+                {
+                    var historicalStudent = await userManager.FindByEmailAsync(
+                        studentEmails[studentIndex])
+                        ?? throw new InvalidOperationException(
+                            $"Historical attendance student not found: {studentEmails[studentIndex]}");
+
+                    for (int sessionIndex = 0;
+                         sessionIndex < historicalSessions.Count;
+                         sessionIndex++)
+                    {
+                        var historicalSession = historicalSessions[sessionIndex];
+
+                        bool attendanceExists = await context.AttendanceRecords
+                            .AnyAsync(a =>
+                                a.StudentID == historicalStudent.Id &&
+                                a.SessionID == historicalSession.SessionID);
+
+                        if (attendanceExists)
+                        {
+                            continue;
+                        }
+
+                        int pattern = (studentIndex + sessionIndex) % 5;
+
+                        var status = pattern switch
+                        {
+                            0 => AttendanceStatus.Present,
+                            1 => AttendanceStatus.Present,
+                            2 => AttendanceStatus.Present,
+                            3 => AttendanceStatus.Absent,
+                            _ => AttendanceStatus.AuthorisedAbsence
+                        };
+
+                        context.AttendanceRecords.Add(new AttendanceRecord
+                        {
+                            StudentID = historicalStudent.Id,
+                            SessionID = historicalSession.SessionID,
+                            Status = status,
+                            RecordedAt = historicalSession.EndTime,
+                            RecordedByUserID = historicalTutor.Id
+                        });
+                    }
+                }
+
+                await context.SaveChangesAsync();
+            }
+
         }
     }
 }
+
+

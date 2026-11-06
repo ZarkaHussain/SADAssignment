@@ -506,6 +506,104 @@ namespace SADAssignment.Tests
             Assert.Null(report);
         }
 
+        // UC021 - A module-specific report must not include
+        // attendance from the student's other enrolled modules.
+        [Fact]
+        public async Task GenerateModuleReportAsync_OnlyIncludesSelectedModule()
+        {
+            // Arrange - student attends two different modules.
+            // COMP301: 2 present sessions = 100%.
+            // COMP302: 2 absent sessions.
+            var now = DateTime.Now;
+
+            var module301Sessions = new List<Session>
+            {
+                CreateSession(101, now.AddDays(-5)),
+                CreateSession(102, now.AddDays(-4))
+            };
+
+            var module302Sessions = new List<Session>
+            {
+                CreateSession(201, now.AddDays(-3)),
+                CreateSession(202, now.AddDays(-2))
+            };
+
+            foreach (var session in module302Sessions)
+            {
+                session.OccurrenceID = 20;
+                session.ModuleOccurrence = new ModuleOccurrence
+                {
+                    OccurrenceID = 20,
+                    ModuleID = 2,
+                    Module = new Module
+                    {
+                        ModuleID = 2,
+                        ModuleCode = "COMP302",
+                        ModuleName = "Software Architecture & Design"
+                    }
+                };
+            }
+
+            var allSessions = module301Sessions
+                .Concat(module302Sessions)
+                .ToList();
+
+            var records = new List<AttendanceRecord>
+            {
+                CreateRecord(101, AttendanceStatus.Present),
+                CreateRecord(102, AttendanceStatus.Present),
+                CreateRecord(201, AttendanceStatus.Absent),
+                CreateRecord(202, AttendanceStatus.Absent)
+            };
+
+            var repositoryMock = new Mock<IAttendanceRepository>();
+            var academicDataMock = new Mock<IAcademicDataService>();
+
+            repositoryMock
+                .Setup(r => r.GetStudentByIdAsync(StudentId))
+                .ReturnsAsync(new ApplicationUser
+                {
+                    Id = StudentId,
+                    FullName = "Test Student",
+                    IsActive = true
+                });
+
+            repositoryMock
+                .Setup(r => r.IsStudentEnrolledAsync(StudentId, 10))
+                .ReturnsAsync(true);
+
+            repositoryMock
+                .Setup(r => r.GetStudentSessionsAsync(StudentId))
+                .ReturnsAsync(allSessions);
+
+            repositoryMock
+                .Setup(r => r.GetStudentAttendanceRecordsAsync(StudentId))
+                .ReturnsAsync(records);
+
+            var service = new ReportingService(
+                repositoryMock.Object,
+                academicDataMock.Object);
+
+            // Act - generate the report for occurrence 10 only.
+            var report = await service.GenerateModuleReportAsync(
+                StudentId,
+                10,
+                now.AddDays(-10),
+                now);
+
+            // Assert - COMP302 attendance must not affect the report.
+            Assert.NotNull(report);
+            Assert.Equal("Software Engineering", report.ModuleName);
+            Assert.Equal(2, report.TotalSessions);
+            Assert.Equal(2, report.AttendedSessions);
+            Assert.Equal(0, report.AbsentSessions);
+            Assert.Equal(100m, report.AttendancePercentage);
+            Assert.True(report.IsCompliant);
+            Assert.False(report.IsEscalated);
+        }
+
     }
+
+    
     
 }

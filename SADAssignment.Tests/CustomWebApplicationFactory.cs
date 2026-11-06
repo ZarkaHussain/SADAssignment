@@ -17,7 +17,7 @@ namespace SADAssignment.Tests
         protected override void ConfigureWebHost(
             IWebHostBuilder builder)
         {
-            builder.UseEnvironment("Testing");
+            builder.UseEnvironment("Development");
 
             builder.ConfigureServices(services =>
             {
