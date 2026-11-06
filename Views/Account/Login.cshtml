@@ -47,9 +47,17 @@
                            name="returnUrl"
                            value="@returnUrl" />
 
-                    <div asp-validation-summary="All"
-                         class="text-danger mb-3"
-                         role="alert"></div>
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div id="login-error"
+                                class="text-danger mb-3"
+                                role="alert"
+                                aria-live="assertive"
+                                aria-atomic="true"
+                                tabindex="-1"
+                                asp-validation-summary="All">
+                            </div>
+                        }
 
                     <div class="mb-4">
                         <label for="email" class="form-label">
@@ -97,3 +105,11 @@
     </div>
 
 </div>
+@if (!ViewData.ModelState.IsValid)
+{
+    <script>
+        window.addEventListener("DOMContentLoaded", function () {
+            document.getElementById("login-error")?.focus();
+        });
+    </script>
+}
