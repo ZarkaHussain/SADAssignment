@@ -47,5 +47,42 @@ namespace SADAssignment.Data.Seed
                 }
             }
         }
+
+        public static async Task SeedAdditionalUsersAsync(
+    UserManager<ApplicationUser> userManager,
+    string password)
+{
+    var students = new[]
+    {
+        ("student01@test.local", "Aisha Khan"),
+        ("student02@test.local", "Oliver Smith"),
+        ("student03@test.local", "Amelia Brown"),
+        ("student04@test.local", "Noah Patel"),
+        ("student05@test.local", "Sophie Wilson"),
+        ("student06@test.local", "Adam Ahmed"),
+        ("student07@test.local", "Emily Taylor"),
+        ("student08@test.local", "Daniel Clarke"),
+        ("student09@test.local", "Hannah Ali")
+    };
+
+    foreach (var (email, name) in students)
+    {
+        await SeedUsersAsync(userManager, email, name, password, "Student");
     }
+
+    var tutors = new[]
+    {
+        ("tutor01@test.local", "Dr Sarah Mitchell"),
+        ("tutor02@test.local", "Dr James Walker"),
+        ("tutor03@test.local", "Dr Priya Shah")
+    };
+
+    foreach (var (email, name) in tutors)
+    {
+        await SeedUsersAsync(userManager, email, name, password, "Tutor");
+    }
+}
+    }
+
+    
 }

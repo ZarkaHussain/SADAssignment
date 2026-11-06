@@ -160,6 +160,11 @@ await DevelopmentDataSeeder.SeedUsersAsync(
     "Test Academic Adviser",
     password,
     "AcademicAdviser");
+
+    // Create additional fictional students and tutors for demonstration.
+await DevelopmentDataSeeder.SeedAdditionalUsersAsync(
+    userManager,
+    password);
         var dbContext = scope.ServiceProvider
         .GetRequiredService<ApplicationDbContext>();
 

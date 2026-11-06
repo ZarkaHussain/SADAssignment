@@ -11,7 +11,164 @@ namespace SADAssignment.Data.Seed
             ApplicationDbContext context,
             UserManager<ApplicationUser> userManager)
         {
-            // Find or create the module.
+            // Additional fictional modules for development and demonstration.
+            var additionalModules = new[]
+            {
+                ("COMP302", "Software Architecture & Design"),
+                ("COMP303", "Database Systems"),
+                ("COMP304", "Web Application Development"),
+                ("COMP305", "Cybersecurity"),
+                ("COMP306", "Cloud Computing")
+            };
+
+            foreach (var (moduleCode, moduleName) in additionalModules)
+            {
+                bool moduleExists = await context.Modules
+                    .AnyAsync(m => m.ModuleCode == moduleCode);
+
+                if (!moduleExists)
+                {
+                    context.Modules.Add(new Module
+                    {
+                        ModuleCode = moduleCode,
+                        ModuleName = moduleName
+                    });
+                }
+            }
+
+            await context.SaveChangesAsync();
+
+            // Create academic-year occurrences for additional modules.
+            foreach (var (moduleCode, _) in additionalModules)
+            {
+                var existingModule = await context.Modules
+                    .FirstAsync(m => m.ModuleCode == moduleCode);
+
+                bool occurrenceExists = await context.ModuleOccurrences
+                    .AnyAsync(o =>
+                        o.ModuleID == existingModule.ModuleID &&
+                        o.AcademicYear == "2026/27" &&
+                        o.Semester == 1);
+
+                if (!occurrenceExists)
+                {
+                    context.ModuleOccurrences.Add(new ModuleOccurrence
+                    {
+                        ModuleID = existingModule.ModuleID,
+                        AcademicYear = "2026/27",
+                        Semester = 1
+                    });
+                }
+            }
+
+            await context.SaveChangesAsync();
+
+            // Additional development-only teaching assignments and enrolments.
+            var demoAssignments = new[]
+            {
+                ("COMP302", "tutor01@test.local",
+                    new[] {
+                        "student@test.local",
+                        "student01@test.local",
+                        "student02@test.local",
+                        "student03@test.local",
+                        "student04@test.local",
+                        "student05@test.local"
+                    }),
+
+                ("COMP303", "tutor02@test.local",
+                    new[] {
+                        "student@test.local",
+                        "student03@test.local",
+                        "student04@test.local",
+                        "student06@test.local",
+                        "student07@test.local",
+                        "student08@test.local"
+                    }),
+
+                ("COMP304", "tutor03@test.local",
+                    new[] {
+                        "student@test.local",
+                        "student01@test.local",
+                        "student05@test.local",
+                        "student06@test.local",
+                        "student09@test.local",
+                        "student75@test.local"
+                    }),
+
+                ("COMP305", "tutor01@test.local",
+                    new[] {
+                        "student02@test.local",
+                        "student04@test.local",
+                        "student07@test.local",
+                        "student08@test.local",
+                        "student09@test.local",
+                        "student60@test.local"
+                    }),
+
+                ("COMP306", "tutor02@test.local",
+                    new[] {
+                        "student01@test.local",
+                        "student03@test.local",
+                        "student05@test.local",
+                        "student07@test.local",
+                        "student09@test.local",
+                        "studentabsence@test.local"
+                    })
+            };
+
+            foreach (var (moduleCode, tutorEmail, studentEmails) in demoAssignments)
+            {
+                var moduleOccurrence = await context.ModuleOccurrences
+                    .Include(o => o.Module)
+                    .FirstAsync(o =>
+                        o.Module.ModuleCode == moduleCode &&
+                        o.AcademicYear == "2026/27" &&
+                        o.Semester == 1);
+
+                var assignedTutor = await userManager.FindByEmailAsync(tutorEmail)
+                    ?? throw new InvalidOperationException(
+                        $"Demo tutor not found: {tutorEmail}");
+
+                bool assignmentExists = await context.TeachingAssignments
+                    .AnyAsync(a =>
+                        a.TutorID == assignedTutor.Id &&
+                        a.OccurrenceID == moduleOccurrence.OccurrenceID);
+
+                if (!assignmentExists)
+                {
+                    context.TeachingAssignments.Add(new TeachingAssignment
+                    {
+                        TutorID = assignedTutor.Id,
+                        OccurrenceID = moduleOccurrence.OccurrenceID
+                    });
+                }
+
+                foreach (var studentEmail in studentEmails)
+                {
+                    var demoStudent = await userManager.FindByEmailAsync(studentEmail)
+                        ?? throw new InvalidOperationException(
+                            $"Demo student not found: {studentEmail}");
+
+                    bool enrolled = await context.StudentEnrollments
+                        .AnyAsync(e =>
+                            e.StudentID == demoStudent.Id &&
+                            e.OccurrenceID == moduleOccurrence.OccurrenceID);
+
+                    if (!enrolled)
+                    {
+                        context.StudentEnrollments.Add(new StudentEnrollment
+                        {
+                            StudentID = demoStudent.Id,
+                            OccurrenceID = moduleOccurrence.OccurrenceID
+                        });
+                    }
+                }
+            }
+
+            await context.SaveChangesAsync();
+
+            // Find or create the original COMP301 module.
             var module = await context.Modules
                 .FirstOrDefaultAsync(m => m.ModuleCode == "COMP301");
 
@@ -27,7 +184,7 @@ namespace SADAssignment.Data.Seed
                 await context.SaveChangesAsync();
             }
 
-            // Find or create the module occurrence.
+            // Find or create the original module occurrence.
             var occurrence = await context.ModuleOccurrences
                 .FirstOrDefaultAsync(o =>
                     o.ModuleID == module.ModuleID &&
@@ -47,7 +204,7 @@ namespace SADAssignment.Data.Seed
                 await context.SaveChangesAsync();
             }
 
-            // Create the original example sessions if none exist.
+            // Create original example sessions if none exist.
             if (!await context.Sessions
                 .AnyAsync(s => s.OccurrenceID == occurrence.OccurrenceID))
             {
@@ -116,7 +273,7 @@ namespace SADAssignment.Data.Seed
             await context.SaveChangesAsync();
 
             // Development-only session for testing UC002.
-            // Refresh the session time whenever the application starts.
+            // Refresh its time whenever the application starts.
             var testSession = await context.Sessions
                 .FirstOrDefaultAsync(s =>
                     s.OccurrenceID == occurrence.OccurrenceID &&
@@ -143,9 +300,7 @@ namespace SADAssignment.Data.Seed
 
             await context.SaveChangesAsync();
 
-
             // Development-only session for demonstrating UC002.
-            // This is separate from the existing registered test session.
             var demoSession = await context.Sessions
                 .FirstOrDefaultAsync(s =>
                     s.OccurrenceID == occurrence.OccurrenceID &&
@@ -166,16 +321,13 @@ namespace SADAssignment.Data.Seed
             }
             else
             {
-                // Keep the demo session available after restarting.
                 demoSession.StartTime = DateTime.Now.AddMinutes(-10);
                 demoSession.EndTime = DateTime.Now.AddHours(1);
             }
 
             await context.SaveChangesAsync();
 
-
-
-            // Find the original development student and tutor.
+            // Find original development student and tutor.
             var student = await userManager.FindByEmailAsync(
                 "student@test.local");
 
@@ -188,7 +340,7 @@ namespace SADAssignment.Data.Seed
                     "Development student or tutor account was not found.");
             }
 
-            // Enrol the original student.
+            // Enrol the original student in COMP301.
             bool studentEnrolled = await context.StudentEnrollments
                 .AnyAsync(e =>
                     e.StudentID == student.Id &&
@@ -203,7 +355,7 @@ namespace SADAssignment.Data.Seed
                 });
             }
 
-            // Assign the tutor to the module occurrence.
+            // Assign original tutor to COMP301.
             bool tutorAssigned = await context.TeachingAssignments
                 .AnyAsync(a =>
                     a.TutorID == tutor.Id &&
@@ -218,7 +370,7 @@ namespace SADAssignment.Data.Seed
                 });
             }
 
-            // Enrol additional fictional students for attendance testing.
+            // Enrol additional fictional students for UC021 testing.
             var testStudentEmails = new[]
             {
                 "student75@test.local",
@@ -254,7 +406,7 @@ namespace SADAssignment.Data.Seed
 
             await context.SaveChangesAsync();
 
-            // UC021: Create attendance records for the 75% test student.
+            // UC021: Seed 75% attendance scenario.
             var student75 = await userManager.FindByEmailAsync(
                 "student75@test.local");
 
@@ -303,7 +455,7 @@ namespace SADAssignment.Data.Seed
 
             await context.SaveChangesAsync();
 
-            // UC021 - Seed additional attendance scenarios.
+            // UC021: Additional attendance scenarios.
             var attendanceScenarios = new Dictionary<string, AttendanceStatus[]>
             {
                 ["student60@test.local"] = new[]
@@ -364,10 +516,6 @@ namespace SADAssignment.Data.Seed
             }
 
             await context.SaveChangesAsync();
-
         }
-
     }
-    
-    
 }
