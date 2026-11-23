@@ -422,5 +422,88 @@ namespace SADAssignment.Tests
                 r => r.SaveChangesAsync(),
                 Times.Never);
         }
+
+
+[Fact]
+public async Task RegisterAttendanceAsync_AfterFiveInvalidCodes_RejectsValidCodeDuringLockout()
+{
+    // Arrange
+    string studentId = "student-lockout";
+    int sessionId = 101;
+    int occurrenceId = 10;
+
+    var codeService = new AttendanceCodeService();
+    string secret = codeService.GenerateSecret();
+
+    var session = new Session
+    {
+        SessionID = sessionId,
+        OccurrenceID = occurrenceId,
+        StartTime = DateTime.Now.AddMinutes(-5),
+        EndTime = DateTime.Now.AddMinutes(30),
+        IsRegistrationOpen = true,
+        AttendanceCodeSecret = secret
+    };
+
+    var repositoryMock = new Mock<IAttendanceRepository>();
+
+    repositoryMock
+        .Setup(r => r.GetSessionByIdAsync(sessionId))
+        .ReturnsAsync(session);
+
+    repositoryMock
+        .Setup(r => r.IsStudentEnrolledAsync(studentId, occurrenceId))
+        .ReturnsAsync(true);
+
+    repositoryMock
+        .Setup(r => r.GetAttendanceRecordAsync(studentId, sessionId))
+        .ReturnsAsync((AttendanceRecord?)null);
+
+    // Use a dedicated limiter so this test does not affect other tests.
+    var cache = new Microsoft.Extensions.Caching.Memory.MemoryCache(
+        new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+
+    var limiter = new AttendanceAttemptLimiter(cache);
+
+    var service = new AttendanceService(
+        repositoryMock.Object,
+        codeService,
+        limiter);
+
+    // Act - Submit five invalid codes.
+    for (int i = 0; i < 5; i++)
+    {
+        var failedResult = await service.RegisterAttendanceAsync(
+            studentId,
+            sessionId,
+            "ABCDEF");
+
+        Assert.False(failedResult.Success);
     }
+
+    // Attempt registration using the genuinely correct rotating code.
+    string validCode = codeService.GenerateCode(secret);
+
+    var result = await service.RegisterAttendanceAsync(
+        studentId,
+        sessionId,
+        validCode);
+
+    // Assert - The student must remain locked out.
+    Assert.False(result.Success);
+    Assert.Contains("Too many incorrect attempts", result.Message);
+
+    repositoryMock.Verify(
+        r => r.AddAttendanceRecordAsync(
+            It.IsAny<AttendanceRecord>()),
+        Times.Never);
+
+    repositoryMock.Verify(
+        r => r.SaveChangesAsync(),
+        Times.Never);
+}
+
+    }
+
+    
 }
