@@ -20,7 +20,7 @@
 
         <p class="text-uppercase fw-bold mb-2"
            style="color: #6536a5; letter-spacing: 1.5px; font-size: 0.8rem;">
-            Tutor Workspace 
+            Tutor Workspace
         </p>
 
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -125,6 +125,163 @@
         </div>
     </section>
 
+    <!-- Rotating classroom attendance code -->
+    @if (!isCorrectionMode)
+    {
+        <section class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4"
+                 aria-labelledby="attendance-code-title">
+
+            <div class="card-header border-0 px-4 py-3"
+                 style="background-color: #f0e9fa;">
+
+                <h2 id="attendance-code-title"
+                    class="h5 fw-bold mb-0"
+                    style="color: #48247e;">
+                    Classroom Attendance Code
+                </h2>
+            </div>
+
+            <div class="card-body p-4 text-center">
+
+                @if (ViewBag.IsRegistrationOpen == true)
+                {
+                    <span class="badge bg-success mb-3">
+                        Registration Open
+                    </span>
+
+                    <p class="text-muted mb-2">
+                        Current six-digit attendance code
+                    </p>
+
+                    <p class="display-4 fw-bold"
+                       style="color: #48247e; letter-spacing: 6px;">
+
+                        <span id="current-attendance-code"
+                              aria-label="Current attendance code">
+                            @ViewBag.AttendanceCode
+                        </span>
+
+                    </p>
+
+                    <p class="text-muted small">
+                        Code changes every 30 seconds.
+                    </p>
+
+                    <p class="text-muted small">
+                        Students must enter the current code
+                        to register their attendance.
+                    </p>
+
+                    <form asp-controller="TutorAttendance"
+                          asp-action="CloseRegistration"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               name="sessionId"
+                               value="@Model.SessionID" />
+
+                        <button type="submit"
+                                class="btn btn-outline-danger">
+                            Close Registration
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <span class="badge bg-secondary mb-3">
+                        Registration Closed
+                    </span>
+
+                    <p class="text-muted">
+                        Open registration to display a rotating
+                        attendance code for this session.
+                    </p>
+
+                    <form asp-controller="TutorAttendance"
+                          asp-action="OpenRegistration"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               name="sessionId"
+                               value="@Model.SessionID" />
+
+                        <button type="submit"
+                                class="btn btn-primary">
+                            Open Registration
+                        </button>
+                    </form>
+                }
+
+            </div>
+        </section>
+
+        @if (ViewBag.IsRegistrationOpen == true)
+        {
+            <script>
+                document.addEventListener("DOMContentLoaded", function () {
+
+                    const codeDisplay =
+                        document.getElementById("current-attendance-code");
+
+                    const codeUrl =
+                        '@Url.Action("CurrentRegistrationCode", "TutorAttendance", new { sessionId = Model.SessionID })';
+
+                    let refreshInProgress = false;
+
+                    async function refreshAttendanceCode() {
+
+                        if (refreshInProgress) {
+                            return;
+                        }
+
+                        refreshInProgress = true;
+
+                        try {
+                            const response = await fetch(codeUrl, {
+                                cache: "no-store",
+                                credentials: "same-origin"
+                            });
+
+                            if (!response.ok) {
+                                return;
+                            }
+
+                            const result = await response.json();
+
+                            if (!result.isOpen) {
+                                window.location.reload();
+                                return;
+                            }
+
+                            if (codeDisplay && result.code) {
+                                codeDisplay.textContent = result.code;
+                            }
+                        }
+                        catch (error) {
+                            console.error(
+                                "Unable to refresh attendance code.",
+                                error
+                            );
+                        }
+                        finally {
+                            refreshInProgress = false;
+                        }
+                    }
+
+                    // Retrieve the latest code when the page loads.
+                    refreshAttendanceCode();
+
+                    // Check every two seconds for the current code.
+                    setInterval(refreshAttendanceCode, 2000);
+                });
+            </script>
+        }
+    }
+
     <!-- Student attendance -->
     <section class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
 
@@ -183,12 +340,16 @@
                             {
                                 SADAssignment.Models.AttendanceStatus.AuthorisedAbsence
                                     => "Authorised Absence",
+
                                 SADAssignment.Models.AttendanceStatus.LateArrival
                                     => "Late Arrival",
+
                                 SADAssignment.Models.AttendanceStatus.LeftEarly
                                     => "Left Early",
+
                                 SADAssignment.Models.AttendanceStatus.NotRecorded
                                     => "Not Recorded",
+
                                 _ => student.Status.ToString()
                             };
 
@@ -196,14 +357,19 @@
                             {
                                 SADAssignment.Models.AttendanceStatus.Present
                                     => "bg-success",
+
                                 SADAssignment.Models.AttendanceStatus.Absent
                                     => "bg-danger",
+
                                 SADAssignment.Models.AttendanceStatus.AuthorisedAbsence
                                     => "bg-info text-dark",
+
                                 SADAssignment.Models.AttendanceStatus.LateArrival
                                     => "bg-warning text-dark",
+
                                 SADAssignment.Models.AttendanceStatus.LeftEarly
                                     => "bg-warning text-dark",
+
                                 _ => "bg-secondary"
                             };
 

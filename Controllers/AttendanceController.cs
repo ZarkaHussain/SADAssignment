@@ -39,33 +39,38 @@ namespace SADAssignment.Controllers
             return View(sessions);
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Register(int sessionId)
-        {
-            // Identify the currently logged-in student.
-            string? studentId = _userManager.GetUserId(User);
 
-            if (string.IsNullOrEmpty(studentId))
-            {
-                return Challenge();
-            }
+[HttpPost]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> Register(
+    int sessionId,
+    string attendanceCode)
+{
+    string? studentId = _userManager.GetUserId(User);
 
-            // Ask the service to register attendance.
-            var result = await _attendanceService
-                .RegisterAttendanceAsync(studentId, sessionId);
+    if (string.IsNullOrEmpty(studentId))
+    {
+        return Challenge();
+    }
 
-            if (result.Success)
-            {
-                TempData["SuccessMessage"] = result.Message;
-            }
-            else
-            {
-                TempData["ErrorMessage"] = result.Message;
-            }
+    var result = await _attendanceService
+        .RegisterAttendanceAsync(
+            studentId,
+            sessionId,
+            attendanceCode);
 
-            return RedirectToAction("Index", "Attendance");
-        }
+    if (result.Success)
+    {
+        TempData["SuccessMessage"] = result.Message;
+    }
+    else
+    {
+        TempData["ErrorMessage"] = result.Message;
+    }
+
+    return RedirectToAction("Index", "Attendance");
+}
+
 
         // UC003 - Student views their own module attendance.
         [HttpGet]

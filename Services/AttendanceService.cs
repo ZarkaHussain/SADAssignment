@@ -8,71 +8,109 @@ namespace SADAssignment.Services
 {
     public class AttendanceService : IAttendanceService
     {
+
         private readonly IAttendanceRepository _attendanceRepository;
+        private readonly AttendanceCodeService _attendanceCodeService;
 
         public AttendanceService(
-            IAttendanceRepository attendanceRepository)
+            IAttendanceRepository attendanceRepository,
+            AttendanceCodeService attendanceCodeService)
         {
             _attendanceRepository = attendanceRepository;
+            _attendanceCodeService = attendanceCodeService;
         }
 
         // UC002 - Student registers attendance.
-        public async Task<(bool Success, string Message)> RegisterAttendanceAsync(
-            string studentId,
-            int sessionId)
-        {
-            // Check that the session exists.
-            var session = await _attendanceRepository
-                .GetSessionByIdAsync(sessionId);
 
-            if (session == null)
-            {
-                return (false, "Session not found.");
-            }
+// UC002 - Student registers attendance using a rotating code.
+public async Task<(bool Success, string Message)> RegisterAttendanceAsync(
+    string studentId,
+    int sessionId,
+    string attendanceCode)
+{
+    // Check that the session exists.
+    var session = await _attendanceRepository
+        .GetSessionByIdAsync(sessionId);
 
-            // Check that the student is enrolled on the module occurrence.
-            bool isEnrolled = await _attendanceRepository
-                .IsStudentEnrolledAsync(studentId, session.OccurrenceID);
+    if (session == null)
+    {
+        return (false, "Session not found.");
+    }
 
-            if (!isEnrolled)
-            {
-                return (false, "You are not enrolled on this module.");
-            }
+    // Confirm the student is enrolled.
+    bool isEnrolled = await _attendanceRepository
+        .IsStudentEnrolledAsync(studentId, session.OccurrenceID);
 
-            // Attendance can only be registered while the session is in progress.
-            var now = DateTime.Now;
+    if (!isEnrolled)
+    {
+        return (false, "You are not enrolled on this module.");
+    }
 
-            if (now < session.StartTime || now > session.EndTime)
-            {
-                return (false, "Attendance registration is only available while the session is in progress.");
-            }
+    var now = DateTime.Now;
 
-            // Prevent duplicate attendance registration.
-            var existingRecord = await _attendanceRepository
-                .GetAttendanceRecordAsync(studentId, sessionId);
+    // Registration is only available during the session.
+    if (now < session.StartTime || now >= session.EndTime)
+    {
+        return (false,
+            "Attendance registration is only available while the session is in progress.");
+    }
 
-            if (existingRecord != null)
-            {
-                return (false, "Attendance has already been recorded for this session.");
-            }
+    // Tutor must have opened registration.
+    if (!session.IsRegistrationOpen ||
+        string.IsNullOrEmpty(session.AttendanceCodeSecret))
+    {
+        return (false,
+            "Your tutor has not opened attendance registration.");
+    }
 
-            // Create a new attendance record.
-            var attendanceRecord = new AttendanceRecord
-            {
-                StudentID = studentId,
-                SessionID = sessionId,
-                Status = AttendanceStatus.Present,
-                RecordedAt = now,
-                RecordedByUserID = studentId
-            };
+    // Prevent duplicate attendance records.
+    var existingRecord = await _attendanceRepository
+        .GetAttendanceRecordAsync(studentId, sessionId);
 
-            await _attendanceRepository
-                .AddAttendanceRecordAsync(attendanceRecord);
+    if (existingRecord != null)
+    {
+        return (false,
+            "Attendance has already been recorded for this session.");
+    }
 
-            await _attendanceRepository.SaveChangesAsync();
+    // Validate the current six-digit code on the server.
+    if (string.IsNullOrWhiteSpace(attendanceCode) ||
+        !_attendanceCodeService.ValidateCode(
+            session.AttendanceCodeSecret,
+            attendanceCode))
+    {
+        return (false,
+            "Invalid or expired attendance code. Please enter the current code.");
+    }
 
-            return (true, "Your attendance has been registered successfully.");
-        }
+    // Determine whether the student is on time or late.
+    var lateThreshold = session.StartTime.AddMinutes(10);
+
+    AttendanceStatus status = now > lateThreshold
+        ? AttendanceStatus.LateArrival
+        : AttendanceStatus.Present;
+
+    // Save the student's attendance.
+    var attendanceRecord = new AttendanceRecord
+    {
+        StudentID = studentId,
+        SessionID = sessionId,
+        Status = status,
+        RecordedAt = now,
+        RecordedByUserID = studentId
+    };
+
+    await _attendanceRepository
+        .AddAttendanceRecordAsync(attendanceRecord);
+
+    await _attendanceRepository.SaveChangesAsync();
+
+    string message = status == AttendanceStatus.LateArrival
+        ? "Your attendance has been recorded as Late Arrival."
+        : "Your attendance has been recorded as Present.";
+
+    return (true, message);
+}
 
         // UC002 - Retrieve sessions for enrolled students.
         public async Task<List<StudentSessionViewModel>> GetStudentSessionsAsync(
@@ -101,8 +139,12 @@ namespace SADAssignment.Services
                     EndTime = session.EndTime,
                     Location = session.Location,
                     IsInProgress = now >= session.StartTime &&
-                                   now <= session.EndTime,
-                    HasRegistered = existingRecord != null
+                                now < session.EndTime,
+
+                    HasRegistered = existingRecord != null,
+
+                    // Pass the student's actual attendance status to the view.
+                    AttendanceStatus = existingRecord?.Status
                 });
             }
 
@@ -189,9 +231,9 @@ namespace SADAssignment.Services
                 }
 
                 // BR17-BR20: Completed sessions without an attendance record
-            // count as non-attendance. Authorised absences are excluded.
-        int eligibleSessions = summary.TotalSessions
-        - summary.AuthorisedAbsences;
+                // count as non-attendance. Authorised absences are excluded.
+                int eligibleSessions = summary.TotalSessions
+                - summary.AuthorisedAbsences;
 
                 summary.AttendancePercentage = eligibleSessions > 0
                     ? Math.Round(
@@ -260,19 +302,19 @@ namespace SADAssignment.Services
                         enrollment.StudentID,
                         sessionId);
 
-  
-students.Add(new EnrolledStudentViewModel
-{
-    StudentID = enrollment.StudentID,
-    StudentName = enrollment.Student.FullName,
-    Email = enrollment.Student.Email ?? string.Empty,
-    Status = attendanceRecord?.Status
-        ?? AttendanceStatus.NotRecorded,
-    HasAttendanceRecord = attendanceRecord != null,
 
-    // UC005 - Pass the existing attendance record ID to the view.
-    AttendanceRecordID = attendanceRecord?.AttendanceRecordID
-});
+                students.Add(new EnrolledStudentViewModel
+                {
+                    StudentID = enrollment.StudentID,
+                    StudentName = enrollment.Student.FullName,
+                    Email = enrollment.Student.Email ?? string.Empty,
+                    Status = attendanceRecord?.Status
+                        ?? AttendanceStatus.NotRecorded,
+                    HasAttendanceRecord = attendanceRecord != null,
+
+                    // UC005 - Pass the existing attendance record ID to the view.
+                    AttendanceRecordID = attendanceRecord?.AttendanceRecordID
+                });
 
             }
 
@@ -455,6 +497,110 @@ students.Add(new EnrolledStudentViewModel
 
             return (true, "Student attendance corrected successfully.");
         }
+
+
+        // Tutor opens attendance registration for their session.
+        public async Task<(bool Success, string Message)>
+            OpenRegistrationAsync(string tutorId, int sessionId)
+        {
+            var session = await _attendanceRepository
+                .GetSessionByIdAsync(sessionId);
+
+            if (session == null)
+                return (false, "Session not found.");
+
+            bool isAssigned = await _attendanceRepository
+                .IsTutorAssignedAsync(tutorId, session.OccurrenceID);
+
+            if (!isAssigned)
+                return (false, "You are not authorised for this session.");
+
+            var now = DateTime.Now;
+
+            if (now < session.StartTime || now >= session.EndTime)
+                return (false, "The session is not currently in progress.");
+
+            if (session.IsRegistrationOpen)
+                return (false, "Registration is already open.");
+
+            session.AttendanceCodeSecret =
+                _attendanceCodeService.GenerateSecret();
+
+            session.IsRegistrationOpen = true;
+
+            await _attendanceRepository.SaveChangesAsync();
+
+            return (true, "Attendance registration is now open.");
+        }
+
+        // Tutor closes registration and invalidates the codes.
+        public async Task<(bool Success, string Message)>
+            CloseRegistrationAsync(string tutorId, int sessionId)
+        {
+            var session = await _attendanceRepository
+                .GetSessionByIdAsync(sessionId);
+
+            if (session == null)
+                return (false, "Session not found.");
+
+            bool isAssigned = await _attendanceRepository
+                .IsTutorAssignedAsync(tutorId, session.OccurrenceID);
+
+            if (!isAssigned)
+                return (false, "You are not authorised for this session.");
+
+            if (!session.IsRegistrationOpen)
+                return (false, "Registration is already closed.");
+
+            session.IsRegistrationOpen = false;
+            session.AttendanceCodeSecret = null;
+
+            await _attendanceRepository.SaveChangesAsync();
+
+            return (true, "Attendance registration is now closed.");
+        }
+        
+
+        // Retrieve the rotating attendance code for an authorised tutor.
+        public async Task<(bool IsOpen, string? Code)>
+            GetRegistrationCodeAsync(string tutorId, int sessionId)
+        {
+            var session = await _attendanceRepository
+                .GetSessionByIdAsync(sessionId);
+
+            if (session == null)
+            {
+                return (false, null);
+            }
+
+            // Check that the tutor is assigned to this session.
+            bool isAssigned = await _attendanceRepository
+                .IsTutorAssignedAsync(tutorId, session.OccurrenceID);
+
+            if (!isAssigned)
+            {
+                return (false, null);
+            }
+
+            var now = DateTime.Now;
+
+            // Only display a code during an active registration window.
+            if (!session.IsRegistrationOpen ||
+                string.IsNullOrEmpty(session.AttendanceCodeSecret) ||
+                now < session.StartTime ||
+                now >= session.EndTime)
+            {
+                return (false, null);
+            }
+
+            // Generate the current six-digit code.
+            string code = _attendanceCodeService
+                .GenerateCode(session.AttendanceCodeSecret);
+
+            return (true, code);
+        }
+
+
 
     }
 }

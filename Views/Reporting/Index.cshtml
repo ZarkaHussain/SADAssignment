@@ -87,7 +87,9 @@
                         @foreach (var student in Model)
                         {
                             <option value="@student.Id">
-                                @student.Email
+                                @(string.IsNullOrWhiteSpace(student.FullName)
+                                    ? student.Email
+                                    : student.FullName)
                             </option>
                         }
                     </select>

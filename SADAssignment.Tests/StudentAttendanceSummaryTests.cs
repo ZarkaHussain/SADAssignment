@@ -61,8 +61,11 @@ namespace SADAssignment.Tests
                 .Setup(r => r.GetStudentAttendanceRecordsAsync(StudentId))
                 .ReturnsAsync(records);
 
-            return new AttendanceService(repositoryMock.Object);
-        }
+
+            return new AttendanceService(
+                repositoryMock.Object,
+                new AttendanceCodeService());
+            }
 
         // UC003 - Calculate the attendance percentage.
         [Fact]

@@ -1,3 +1,4 @@
+
 namespace SADAssignment.Models
 {
     public class Session
@@ -9,7 +10,14 @@ namespace SADAssignment.Models
         public DateTime EndTime { get; set; }
         public string Location { get; set; } = string.Empty;
 
-        //each session belongs to one module occurence
+        // Rotating attendance code configuration.
+        // Generated securely when the tutor opens registration.
+        public string? AttendanceCodeSecret { get; set; }
+
+        // Students can only use a code when registration is open.
+        public bool IsRegistrationOpen { get; set; } = false;
+
+        // Each session belongs to one module occurrence.
         public ModuleOccurrence ModuleOccurrence { get; set; } = null!;
     }
 }

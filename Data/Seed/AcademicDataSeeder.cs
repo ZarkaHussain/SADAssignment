@@ -378,6 +378,43 @@ namespace SADAssignment.Data.Seed
 
             await context.SaveChangesAsync();
 
+            // Development-only session for demonstrating UC004.
+            // Students initially have no attendance records for this session.
+            var uc004Occurrence = await context.ModuleOccurrences
+                .Include(o => o.Module)
+                .FirstAsync(o =>
+                    o.Module.ModuleCode == "COMP302" &&
+                    o.AcademicYear == "2026/27" &&
+                    o.Semester == 1);
+
+            var uc004Session = await context.Sessions
+                .FirstOrDefaultAsync(s =>
+                    s.OccurrenceID == uc004Occurrence.OccurrenceID &&
+                    s.SessionType == "UC004 Demo Session");
+
+            if (uc004Session == null)
+            {
+                uc004Session = new Session
+                {
+                    OccurrenceID = uc004Occurrence.OccurrenceID,
+                    SessionType = "UC004 Demo Session",
+                    Location = "Demo Teaching Room",
+                    StartTime = DateTime.Now.AddMinutes(-10),
+                    EndTime = DateTime.Now.AddHours(1)
+                };
+
+                context.Sessions.Add(uc004Session);
+            }
+            else
+            {
+                // Keep the demonstration session in progress.
+                uc004Session.StartTime = DateTime.Now.AddMinutes(-10);
+                uc004Session.EndTime = DateTime.Now.AddHours(1);
+            }
+
+            await context.SaveChangesAsync();
+
+
             // Find original development student and tutor.
             var student = await userManager.FindByEmailAsync(
                 "student@test.local");

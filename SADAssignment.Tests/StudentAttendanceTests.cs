@@ -18,12 +18,17 @@ namespace SADAssignment.Tests
             int sessionId = 1;
             int occurrenceId = 10;
 
+            var codeService = new AttendanceCodeService();
+            string secret = codeService.GenerateSecret();
+
             var session = new Session
             {
                 SessionID = sessionId,
                 OccurrenceID = occurrenceId,
-                StartTime = DateTime.Now.AddMinutes(-30),
-                EndTime = DateTime.Now.AddMinutes(30)
+                StartTime = DateTime.Now.AddMinutes(-5),
+                EndTime = DateTime.Now.AddMinutes(30),
+                IsRegistrationOpen = true,
+                AttendanceCodeSecret = secret
             };
 
             var repositoryMock = new Mock<IAttendanceRepository>();
@@ -40,14 +45,21 @@ namespace SADAssignment.Tests
                 .Setup(r => r.GetAttendanceRecordAsync(studentId, sessionId))
                 .ReturnsAsync((AttendanceRecord?)null);
 
-            var service = new AttendanceService(repositoryMock.Object);
+            var service = new AttendanceService(
+                repositoryMock.Object,
+                codeService);
 
             // Act
-            var result = await service.RegisterAttendanceAsync(studentId, sessionId);
+            string attendanceCode = codeService.GenerateCode(secret);
+
+            var result = await service.RegisterAttendanceAsync(
+                studentId,
+                sessionId,
+                attendanceCode);
 
             // Assert
             Assert.True(result.Success);
-            Assert.Contains("successfully", result.Message);
+            Assert.Contains("Your attendance has been recorded as Present", result.Message);
 
             repositoryMock.Verify(
                 r => r.AddAttendanceRecordAsync(
@@ -72,12 +84,17 @@ namespace SADAssignment.Tests
             int sessionId = 1;
             int occurrenceId = 10;
 
+            var codeService = new AttendanceCodeService();
+            string secret = codeService.GenerateSecret();
+
             var session = new Session
             {
                 SessionID = sessionId,
                 OccurrenceID = occurrenceId,
-                StartTime = DateTime.Now.AddMinutes(-30),
-                EndTime = DateTime.Now.AddMinutes(30)
+                StartTime = DateTime.Now.AddMinutes(-5),
+                EndTime = DateTime.Now.AddMinutes(30),
+                IsRegistrationOpen = true,
+                AttendanceCodeSecret = secret
             };
 
             var existingRecord = new AttendanceRecord
@@ -102,10 +119,17 @@ namespace SADAssignment.Tests
                 .Setup(r => r.GetAttendanceRecordAsync(studentId, sessionId))
                 .ReturnsAsync(existingRecord);
 
-            var service = new AttendanceService(repositoryMock.Object);
+            var service = new AttendanceService(
+                repositoryMock.Object,
+                codeService);
 
             // Act
-            var result = await service.RegisterAttendanceAsync(studentId, sessionId);
+            string attendanceCode = codeService.GenerateCode(secret);
+
+            var result = await service.RegisterAttendanceAsync(
+                studentId,
+                sessionId,
+                attendanceCode);
 
             // Assert
             Assert.False(result.Success);
@@ -129,12 +153,17 @@ namespace SADAssignment.Tests
             int sessionId = 1;
             int occurrenceId = 10;
 
+            var codeService = new AttendanceCodeService();
+            string secret = codeService.GenerateSecret();
+
             var session = new Session
             {
                 SessionID = sessionId,
                 OccurrenceID = occurrenceId,
-                StartTime = DateTime.Now.AddMinutes(-30),
-                EndTime = DateTime.Now.AddMinutes(30)
+                StartTime = DateTime.Now.AddMinutes(-5),
+                EndTime = DateTime.Now.AddMinutes(30),
+                IsRegistrationOpen = true,
+                AttendanceCodeSecret = secret
             };
 
             var repositoryMock = new Mock<IAttendanceRepository>();
@@ -147,10 +176,17 @@ namespace SADAssignment.Tests
                 .Setup(r => r.IsStudentEnrolledAsync(studentId, occurrenceId))
                 .ReturnsAsync(false);
 
-            var service = new AttendanceService(repositoryMock.Object);
+            var service = new AttendanceService(
+                repositoryMock.Object,
+                codeService);
 
             // Act
-            var result = await service.RegisterAttendanceAsync(studentId, sessionId);
+            string attendanceCode = codeService.GenerateCode(secret);
+
+            var result = await service.RegisterAttendanceAsync(
+                studentId,
+                sessionId,
+                attendanceCode);
 
             // Assert
             Assert.False(result.Success);
@@ -166,7 +202,7 @@ namespace SADAssignment.Tests
         }
 
         // UC002 - Reject attendance outside session hours.
-        // The two InlineData values create two separate test cases.
+        // The InlineData values create two separate test cases.
         [Theory]
         [InlineData(-60, -30)] // Session has finished.
         [InlineData(30, 60)]   // Session has not started.
@@ -181,12 +217,17 @@ namespace SADAssignment.Tests
 
             var now = DateTime.Now;
 
+            var codeService = new AttendanceCodeService();
+            string secret = codeService.GenerateSecret();
+
             var session = new Session
             {
                 SessionID = sessionId,
                 OccurrenceID = occurrenceId,
                 StartTime = now.AddMinutes(startOffsetMinutes),
-                EndTime = now.AddMinutes(endOffsetMinutes)
+                EndTime = now.AddMinutes(endOffsetMinutes),
+                IsRegistrationOpen = true,
+                AttendanceCodeSecret = secret
             };
 
             var repositoryMock = new Mock<IAttendanceRepository>();
@@ -199,10 +240,17 @@ namespace SADAssignment.Tests
                 .Setup(r => r.IsStudentEnrolledAsync(studentId, occurrenceId))
                 .ReturnsAsync(true);
 
-            var service = new AttendanceService(repositoryMock.Object);
+            var service = new AttendanceService(
+                repositoryMock.Object,
+                codeService);
 
             // Act
-            var result = await service.RegisterAttendanceAsync(studentId, sessionId);
+            string attendanceCode = codeService.GenerateCode(secret);
+
+            var result = await service.RegisterAttendanceAsync(
+                studentId,
+                sessionId,
+                attendanceCode);
 
             // Assert
             Assert.False(result.Success);
@@ -225,20 +273,146 @@ namespace SADAssignment.Tests
             string studentId = "student-1";
             int sessionId = 999;
 
+            var codeService = new AttendanceCodeService();
+
             var repositoryMock = new Mock<IAttendanceRepository>();
 
             repositoryMock
                 .Setup(r => r.GetSessionByIdAsync(sessionId))
                 .ReturnsAsync((Session?)null);
 
-            var service = new AttendanceService(repositoryMock.Object);
+            var service = new AttendanceService(
+                repositoryMock.Object,
+                codeService);
 
             // Act
-            var result = await service.RegisterAttendanceAsync(studentId, sessionId);
+            var result = await service.RegisterAttendanceAsync(
+                studentId,
+                sessionId,
+                "123456");
 
             // Assert
             Assert.False(result.Success);
             Assert.Contains("Session not found", result.Message);
+
+            repositoryMock.Verify(
+                r => r.AddAttendanceRecordAsync(It.IsAny<AttendanceRecord>()),
+                Times.Never);
+
+            repositoryMock.Verify(
+                r => r.SaveChangesAsync(),
+                Times.Never);
+        }
+
+        // UC002 - Reject an incorrect classroom attendance code.
+        [Fact]
+        public async Task RegisterAttendanceAsync_WhenCodeInvalid_RejectsRequest()
+        {
+            // Arrange
+            string studentId = "student-1";
+            int sessionId = 1;
+            int occurrenceId = 10;
+
+            var codeService = new AttendanceCodeService();
+            string secret = codeService.GenerateSecret();
+
+            var session = new Session
+            {
+                SessionID = sessionId,
+                OccurrenceID = occurrenceId,
+                StartTime = DateTime.Now.AddMinutes(-5),
+                EndTime = DateTime.Now.AddMinutes(30),
+                IsRegistrationOpen = true,
+                AttendanceCodeSecret = secret
+            };
+
+            var repositoryMock = new Mock<IAttendanceRepository>();
+
+            repositoryMock
+                .Setup(r => r.GetSessionByIdAsync(sessionId))
+                .ReturnsAsync(session);
+
+            repositoryMock
+                .Setup(r => r.IsStudentEnrolledAsync(studentId, occurrenceId))
+                .ReturnsAsync(true);
+
+            repositoryMock
+                .Setup(r => r.GetAttendanceRecordAsync(studentId, sessionId))
+                .ReturnsAsync((AttendanceRecord?)null);
+
+            var service = new AttendanceService(
+                repositoryMock.Object,
+                codeService);
+
+            // Act
+            // Letters are invalid because a classroom code must be six digits.
+            var result = await service.RegisterAttendanceAsync(
+                studentId,
+                sessionId,
+                "ABCDEF");
+
+            // Assert
+            Assert.False(result.Success);
+
+            repositoryMock.Verify(
+                r => r.AddAttendanceRecordAsync(It.IsAny<AttendanceRecord>()),
+                Times.Never);
+
+            repositoryMock.Verify(
+                r => r.SaveChangesAsync(),
+                Times.Never);
+        }
+
+        // UC002 - Reject registration when the tutor has not opened it.
+        [Fact]
+        public async Task RegisterAttendanceAsync_WhenRegistrationClosed_RejectsRequest()
+        {
+            // Arrange
+            string studentId = "student-1";
+            int sessionId = 1;
+            int occurrenceId = 10;
+
+            var codeService = new AttendanceCodeService();
+            string secret = codeService.GenerateSecret();
+
+            var session = new Session
+            {
+                SessionID = sessionId,
+                OccurrenceID = occurrenceId,
+                StartTime = DateTime.Now.AddMinutes(-5),
+                EndTime = DateTime.Now.AddMinutes(30),
+                IsRegistrationOpen = false,
+                AttendanceCodeSecret = secret
+            };
+
+            var repositoryMock = new Mock<IAttendanceRepository>();
+
+            repositoryMock
+                .Setup(r => r.GetSessionByIdAsync(sessionId))
+                .ReturnsAsync(session);
+
+            repositoryMock
+                .Setup(r => r.IsStudentEnrolledAsync(studentId, occurrenceId))
+                .ReturnsAsync(true);
+
+            repositoryMock
+                .Setup(r => r.GetAttendanceRecordAsync(studentId, sessionId))
+                .ReturnsAsync((AttendanceRecord?)null);
+
+            var service = new AttendanceService(
+                repositoryMock.Object,
+                codeService);
+
+            // Act
+            string attendanceCode = codeService.GenerateCode(secret);
+
+            var result = await service.RegisterAttendanceAsync(
+                studentId,
+                sessionId,
+                attendanceCode);
+
+            // Assert
+            Assert.False(result.Success);
 
             repositoryMock.Verify(
                 r => r.AddAttendanceRecordAsync(It.IsAny<AttendanceRecord>()),

@@ -51,7 +51,11 @@ namespace SADAssignment.Tests
                 .Setup(r => r.GetAttendanceRecordAsync(studentId, sessionId))
                 .ReturnsAsync(existingRecord);
 
-            var attendanceService = new AttendanceService(repositoryMock.Object);
+       
+            var attendanceService = new AttendanceService(
+                repositoryMock.Object,
+                new AttendanceCodeService());
+
 
             // Act - Try to record attendance again.
             var result = await attendanceService.RecordTutorAttendanceAsync(
@@ -102,7 +106,7 @@ namespace SADAssignment.Tests
                 .Setup(r => r.IsTutorAssignedAsync(tutorId, occurrenceId))
                 .ReturnsAsync(false);
 
-            var attendanceService = new AttendanceService(repositoryMock.Object);
+            var attendanceService = new AttendanceService(repositoryMock.Object, new AttendanceCodeService());
 
             // Act - Attempt to record student attendance.
             var result = await attendanceService.RecordTutorAttendanceAsync(
@@ -163,7 +167,7 @@ namespace SADAssignment.Tests
                 .Setup(r => r.IsStudentEnrolledAsync(studentId, occurrenceId))
                 .ReturnsAsync(false);
 
-            var attendanceService = new AttendanceService(repositoryMock.Object);
+            var attendanceService = new AttendanceService(repositoryMock.Object, new AttendanceCodeService());
 
             // Act - Tutor attempts to record attendance.
             var result = await attendanceService.RecordTutorAttendanceAsync(
@@ -221,7 +225,7 @@ namespace SADAssignment.Tests
                 .Setup(r => r.GetAttendanceRecordAsync(studentId, sessionId))
                 .ReturnsAsync((AttendanceRecord?)null);
 
-            var attendanceService = new AttendanceService(repositoryMock.Object);
+            var attendanceService = new AttendanceService(repositoryMock.Object, new AttendanceCodeService());
 
             var beforeRecording = DateTime.Now;
 
@@ -284,7 +288,7 @@ namespace SADAssignment.Tests
                 .Setup(r => r.IsStudentEnrolledAsync(studentId, occurrenceId))
                 .ReturnsAsync(true);
 
-            var attendanceService = new AttendanceService(repositoryMock.Object);
+            var attendanceService = new AttendanceService(repositoryMock.Object, new AttendanceCodeService());
 
             // Act - Attempt to record an invalid attendance status.
             var result = await attendanceService.RecordTutorAttendanceAsync(
@@ -336,7 +340,9 @@ namespace SADAssignment.Tests
                 .Setup(r => r.IsTutorAssignedAsync("tutor-1", 10))
                 .ReturnsAsync(false);
 
-            var service = new AttendanceService(repositoryMock.Object);
+            var service = new AttendanceService(
+                repositoryMock.Object,
+                new AttendanceCodeService());
 
             var result = await service.CorrectTutorAttendanceAsync(
                 "tutor-1", 1, AttendanceStatus.Present, "Incorrect status");
@@ -377,7 +383,7 @@ namespace SADAssignment.Tests
                 .Setup(r => r.IsStudentEnrolledAsync("student-1", 10))
                 .ReturnsAsync(true);
 
-            var service = new AttendanceService(repositoryMock.Object);
+            var service = new AttendanceService(repositoryMock.Object, new AttendanceCodeService());
 
             var result = await service.CorrectTutorAttendanceAsync(
                 "tutor-1", 1, AttendanceStatus.Present, "   ");
@@ -418,7 +424,7 @@ namespace SADAssignment.Tests
                 .Setup(r => r.IsStudentEnrolledAsync("student-1", 10))
                 .ReturnsAsync(true);
 
-            var service = new AttendanceService(repositoryMock.Object);
+            var service = new AttendanceService(repositoryMock.Object, new AttendanceCodeService());
 
             var result = await service.CorrectTutorAttendanceAsync(
                 "tutor-1", 1, AttendanceStatus.Absent, "Correction requested");
@@ -458,7 +464,7 @@ namespace SADAssignment.Tests
                 .Setup(r => r.IsStudentEnrolledAsync("student-1", 10))
                 .ReturnsAsync(true);
 
-            var service = new AttendanceService(repositoryMock.Object);
+            var service = new AttendanceService(repositoryMock.Object, new AttendanceCodeService());
 
             var beforeCorrection = DateTime.Now;
 

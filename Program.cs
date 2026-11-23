@@ -17,6 +17,10 @@ builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<IAcademicDataService, AcademicDataService>();
 builder.Services.AddScoped<IReportingService, ReportingService>();
 
+
+// Generates and validates rotating six-digit attendance codes.
+builder.Services.AddScoped<AttendanceCodeService>();
+builder.Services.AddHostedService<AttendanceFinalizationService>();
 // Add MVC controllers and views.
 builder.Services.AddControllersWithViews();
 

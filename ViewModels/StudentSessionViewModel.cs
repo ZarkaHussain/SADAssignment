@@ -1,4 +1,6 @@
 
+using SADAssignment.Models;
+
 namespace SADAssignment.ViewModels
 {
     public class StudentSessionViewModel
@@ -20,5 +22,7 @@ namespace SADAssignment.ViewModels
         public bool IsInProgress { get; set; }
 
         public bool HasRegistered { get; set; }
+
+        public AttendanceStatus? AttendanceStatus { get; set; }
     }
 }

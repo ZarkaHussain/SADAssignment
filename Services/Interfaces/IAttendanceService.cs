@@ -9,8 +9,8 @@ namespace SADAssignment.Services.Interfaces
         // UC002 - Student registers attendance.
         Task<(bool Success, string Message)> RegisterAttendanceAsync(
             string studentId,
-            int sessionId);
-
+            int sessionId,
+            string attendanceCode);
         // UC002 - Retrieve sessions for a student.
         Task<List<StudentSessionViewModel>> GetStudentSessionsAsync(
             string studentId);
@@ -28,22 +28,33 @@ namespace SADAssignment.Services.Interfaces
             string tutorId,
             int sessionId);
 
-        // UC004 - Tutor manually records a student's attendance.
+        // UC004 - Tutor manually records attendance.
         Task<(bool Success, string Message)> RecordTutorAttendanceAsync(
             string tutorId,
             string studentId,
             int sessionId,
             AttendanceStatus status);
 
-        
+        // Tutor opens attendance registration.
+        Task<(bool Success, string Message)> OpenRegistrationAsync(
+            string tutorId,
+            int sessionId);
+
+        // Tutor closes attendance registration.
+        Task<(bool Success, string Message)> CloseRegistrationAsync(
+            string tutorId,
+            int sessionId);
+
+        // Retrieve the current rotating code for an authorised tutor.
+        Task<(bool IsOpen, string? Code)> GetRegistrationCodeAsync(
+            string tutorId,
+            int sessionId);
+
         // UC005 - Tutor corrects an existing attendance record.
         Task<(bool Success, string Message)> CorrectTutorAttendanceAsync(
             string tutorId,
             int attendanceRecordId,
             AttendanceStatus newStatus,
             string reason);
-
     }
-
-    
 }

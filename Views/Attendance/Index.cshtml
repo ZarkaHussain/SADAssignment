@@ -7,7 +7,10 @@
 
 <h1>My Attendance</h1>
 
-<p>View your scheduled sessions and register your attendance when a session is in progress.</p>
+<p>
+    View your scheduled sessions and enter the classroom
+    attendance code when registration is open.
+</p>
 
 @if (TempData["SuccessMessage"] != null)
 {
@@ -31,98 +34,191 @@
 }
 else
 {
-<div class="card shadow-sm border-0 attendance-table-card">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table attendance-table mb-0">
-            <caption>Your enrolled module sessions</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Module</th>
-                    <th scope="col">Session</th>
-                    <th scope="col">Date</th>
-                    <th scope="col">Time</th>
-                    <th scope="col">Location</th>
-                    <th scope="col">Attendance</th>
-                    <th scope="col">Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var session in Model)
-                {
-                    <tr>
-                        <td>
-                            <strong>@session.ModuleCode</strong>
-                            <div>@session.ModuleName</div>
-                        </td>
-                        <td>@session.SessionType</td>
-                        <td>@session.StartTime.ToString("dd MMM yyyy")</td>
-                        <td>
-                            @session.StartTime.ToString("HH:mm")
-                            -
-                            @session.EndTime.ToString("HH:mm")
-                        </td>
-                        <td>@session.Location</td>
-                        
-                        <td>
-                            @if (session.HasRegistered)
-                            {
-                                <span class="badge bg-success">
-                                    Attendance Recorded
-                                </span>
-                            }
-                            else if (session.IsInProgress)
-                            {
-                                <span class="badge bg-primary">
-                                    Registration Open
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">
-                                    Not Registered
-                                </span>
-                            }
-                        </td>
+    <div class="card shadow-sm border-0 attendance-table-card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
 
-                        <td>
-                            @if (session.IsInProgress && !session.HasRegistered)
-                            {
-                                <form asp-controller="Attendance"
-                                      asp-action="Register"
-                                      method="post">
-                                    @Html.AntiForgeryToken()
+                <table class="table attendance-table mb-0">
 
-                                    <input type="hidden"
-                                           name="sessionId"
-                                           value="@session.SessionID" />
+                    <caption>Your enrolled module sessions</caption>
 
-                                    <button type="submit"
-                                            class="btn btn-primary">
-                                        Register Attendance
-                                    </button>
-                                </form>
-                            }
-                                                
-                        else if (session.HasRegistered)
+                    <thead>
+                        <tr>
+                            <th scope="col">Module</th>
+                            <th scope="col">Session</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Time</th>
+                            <th scope="col">Location</th>
+                            <th scope="col">Attendance</th>
+                            <th scope="col">Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var session in Model)
                         {
-                            <span class="text-success fw-semibold">
-                                Already Registered
-                            </span>
-                        }
-                        else
-                        {
-                            <span class="text-muted">
-                                Registration Closed
-                            </span>
-                        }
+                            <tr>
+                                <td>
+                                    <strong>@session.ModuleCode</strong>
+                                    <div>@session.ModuleName</div>
+                                </td>
 
-                        </td>
-                    </tr>
-                }
-            </tbody>
-            </table>
+                                <td>@session.SessionType</td>
+
+                                <td>
+                                    @session.StartTime.ToString("dd MMM yyyy")
+                                </td>
+
+                                <td>
+                                    @session.StartTime.ToString("HH:mm")
+                                    -
+                                    @session.EndTime.ToString("HH:mm")
+                                </td>
+
+                                <td>@session.Location</td>
+
+                                <!-- Display the student's actual attendance status -->
+                                <td>
+                                    @if (session.HasRegistered &&
+                                         session.AttendanceStatus.HasValue)
+                                    {
+                                        var status = session.AttendanceStatus.Value;
+
+                                        var statusText = status switch
+                                        {
+                                            SADAssignment.Models.AttendanceStatus.Present
+                                                => "Present",
+
+                                            SADAssignment.Models.AttendanceStatus.LateArrival
+                                                => "Late Arrival",
+
+                                            SADAssignment.Models.AttendanceStatus.Absent
+                                                => "Absent",
+
+                                            SADAssignment.Models.AttendanceStatus.AuthorisedAbsence
+                                                => "Authorised Absence",
+
+                                            SADAssignment.Models.AttendanceStatus.LeftEarly
+                                                => "Left Early",
+
+                                            _ => "Not Recorded"
+                                        };
+
+                                        var statusClass = status switch
+                                        {
+                                            SADAssignment.Models.AttendanceStatus.Present
+                                                => "bg-success",
+
+                                            SADAssignment.Models.AttendanceStatus.LateArrival
+                                                => "bg-warning text-dark",
+
+                                            SADAssignment.Models.AttendanceStatus.Absent
+                                                => "bg-danger",
+
+                                            SADAssignment.Models.AttendanceStatus.AuthorisedAbsence
+                                                => "bg-info text-dark",
+
+                                            SADAssignment.Models.AttendanceStatus.LeftEarly
+                                                => "bg-warning text-dark",
+
+                                            _ => "bg-secondary"
+                                        };
+
+                                        <span class="badge @statusClass">
+                                            @statusText
+                                        </span>
+                                    }
+                                    else if (session.HasRegistered)
+                                    {
+                                        <span class="badge bg-secondary">
+                                            Attendance Recorded
+                                        </span>
+                                    }
+                                    else if (session.IsInProgress)
+                                    {
+                                        <span class="badge bg-primary">
+                                            Session In Progress
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+                                            Not Registered
+                                        </span>
+                                    }
+                                </td>
+
+                                <!-- Attendance registration action -->
+                                <td>
+                                    @if (session.IsInProgress &&
+                                         !session.HasRegistered)
+                                    {
+                                        <form asp-controller="Attendance"
+                                              asp-action="Register"
+                                              method="post">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="sessionId"
+                                                   value="@session.SessionID" />
+
+                                            <div class="d-flex flex-column gap-2"
+                                                 style="min-width: 190px;">
+
+                                                <label class="form-label fw-semibold mb-0"
+                                                       for="code-@session.SessionID">
+                                                    Attendance Code
+                                                </label>
+
+                                                <input id="code-@session.SessionID"
+                                                       name="attendanceCode"
+                                                       type="text"
+                                                       class="form-control"
+                                                       placeholder="6-digit code"
+                                                       maxlength="6"
+                                                       minlength="6"
+                                                       pattern="[0-9]{6}"
+                                                       inputmode="numeric"
+                                                       autocomplete="off"
+                                                       aria-describedby="code-help-@session.SessionID"
+                                                       required />
+
+                                                <div id="code-help-@session.SessionID"
+                                                     class="form-text">
+                                                    Enter the current code
+                                                    displayed by your tutor.
+                                                </div>
+
+                                                <button type="submit"
+                                                        class="btn btn-primary">
+                                                    Register Attendance
+                                                </button>
+
+                                            </div>
+                                        </form>
+                                    }
+                                    else if (session.HasRegistered)
+                                    {
+                                        <span class="text-success fw-semibold">
+                                            Attendance Recorded
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">
+                                            Registration Closed
+                                        </span>
+                                    }
+                                </td>
+
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
         </div>
     </div>
-</div>
 }
