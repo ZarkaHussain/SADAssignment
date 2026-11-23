@@ -29,6 +29,9 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<AttendanceAttemptLimiter>();
+
 // Configure ASP.NET Core Identity.
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {

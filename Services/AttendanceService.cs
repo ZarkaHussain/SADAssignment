@@ -9,20 +9,29 @@ namespace SADAssignment.Services
     public class AttendanceService : IAttendanceService
     {
 
-        private readonly IAttendanceRepository _attendanceRepository;
-        private readonly AttendanceCodeService _attendanceCodeService;
 
-        public AttendanceService(
-            IAttendanceRepository attendanceRepository,
-            AttendanceCodeService attendanceCodeService)
-        {
-            _attendanceRepository = attendanceRepository;
-            _attendanceCodeService = attendanceCodeService;
-        }
+private readonly IAttendanceRepository _attendanceRepository;
+private readonly AttendanceCodeService _attendanceCodeService;
+private readonly AttendanceAttemptLimiter _attemptLimiter;
+
+public AttendanceService(
+    IAttendanceRepository attendanceRepository,
+    AttendanceCodeService attendanceCodeService,
+    AttendanceAttemptLimiter? attemptLimiter = null)
+{
+    _attendanceRepository = attendanceRepository;
+    _attendanceCodeService = attendanceCodeService;
+
+    _attemptLimiter = attemptLimiter ??
+        new AttendanceAttemptLimiter(
+            new Microsoft.Extensions.Caching.Memory.MemoryCache(
+                new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()));
+}
+
+
 
         // UC002 - Student registers attendance.
 
-// UC002 - Student registers attendance using a rotating code.
 public async Task<(bool Success, string Message)> RegisterAttendanceAsync(
     string studentId,
     int sessionId,
@@ -73,14 +82,37 @@ public async Task<(bool Success, string Message)> RegisterAttendanceAsync(
             "Attendance has already been recorded for this session.");
     }
 
-    // Validate the current six-digit code on the server.
+    // Check whether the student is temporarily locked out.
+    if (_attemptLimiter.IsLockedOut(
+        studentId,
+        sessionId,
+        out int remainingSeconds))
+    {
+        int remainingMinutes =
+            (int)Math.Ceiling(remainingSeconds / 60.0);
+
+        return (false,
+            $"Too many incorrect attempts. Please try again in {remainingMinutes} minute(s).");
+    }
+
+    // Validate the rotating six-digit attendance code.
     if (string.IsNullOrWhiteSpace(attendanceCode) ||
         !_attendanceCodeService.ValidateCode(
             session.AttendanceCodeSecret,
             attendanceCode))
     {
+        // Count an incorrect or expired code as a failed attempt.
+        int attemptsRemaining =
+            _attemptLimiter.RecordFailedAttempt(studentId, sessionId);
+
+        if (attemptsRemaining == 0)
+        {
+            return (false,
+                "Too many incorrect attendance codes. Registration has been temporarily locked for 5 minutes.");
+        }
+
         return (false,
-            "Invalid or expired attendance code. Please enter the current code.");
+            $"Invalid or expired attendance code. You have {attemptsRemaining} attempt(s) remaining.");
     }
 
     // Determine whether the student is on time or late.
@@ -105,12 +137,18 @@ public async Task<(bool Success, string Message)> RegisterAttendanceAsync(
 
     await _attendanceRepository.SaveChangesAsync();
 
+    // Clear failed attempts after successful registration.
+    _attemptLimiter.ResetAttempts(studentId, sessionId);
+
     string message = status == AttendanceStatus.LateArrival
         ? "Your attendance has been recorded as Late Arrival."
         : "Your attendance has been recorded as Present.";
 
     return (true, message);
 }
+
+// UC002 - Student registers attendance using a rotating code.
+
 
         // UC002 - Retrieve sessions for enrolled students.
         public async Task<List<StudentSessionViewModel>> GetStudentSessionsAsync(

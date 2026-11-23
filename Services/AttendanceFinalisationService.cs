@@ -46,7 +46,7 @@ namespace SADAssignment.Services
             }
         }
 
-        private async Task FinalizeAttendanceAsync(
+        public async Task FinalizeAttendanceAsync(
             CancellationToken cancellationToken)
         {
             try
