@@ -378,6 +378,37 @@ namespace SADAssignment.Data.Seed
 
             await context.SaveChangesAsync();
 
+            // Fresh demo session for testing student attendance registration.
+            // Keep existing attendance records and historical sessions unchanged.
+            var registrationDemo = await context.Sessions
+                .FirstOrDefaultAsync(s =>
+                    s.OccurrenceID == occurrence.OccurrenceID &&
+                    s.SessionType == "UC002 Registration Demo 2");
+
+            if (registrationDemo == null)
+            {
+                registrationDemo = new Session
+                {
+                    OccurrenceID = occurrence.OccurrenceID,
+                    SessionType = "UC002 Registration Demo 2",
+                    Location = "Demo Teaching Room",
+                    StartTime = DateTime.Now.AddMinutes(-2),
+                    EndTime = DateTime.Now.AddMinutes(45),
+                    IsRegistrationOpen = false
+                };
+
+                context.Sessions.Add(registrationDemo);
+            }
+            else
+            {
+                // Keep the demo session available while testing.
+                registrationDemo.StartTime = DateTime.Now.AddMinutes(-2);
+                registrationDemo.EndTime = DateTime.Now.AddMinutes(45);
+            }
+
+            await context.SaveChangesAsync();
+
+
             // Development-only session for demonstrating UC004.
             // Students initially have no attendance records for this session.
             var uc004Occurrence = await context.ModuleOccurrences
